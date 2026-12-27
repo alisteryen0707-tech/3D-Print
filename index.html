@@ -4,1620 +4,816 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>大葉大學 3D 列印設備管理系統</title>
-  <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Inter & Noto Sans TC -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     body {
-      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
     }
-    /* Custom scrollbar for timetable */
-    .timetable-scroll::-webkit-scrollbar {
-      width: 8px;
-      height: 8px;
+    .glass-modal {
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.6);
+      box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.35);
     }
-    .timetable-scroll::-webkit-scrollbar-track {
-      background: #f1f5f9;
-      border-radius: 4px;
+    .slot-available {
+      background-color: #22c55e;
+      color: #ffffff;
+      cursor: pointer;
     }
-    .timetable-scroll::-webkit-scrollbar-thumb {
-      background: #cbd5e1;
-      border-radius: 4px;
+    .slot-available:hover {
+      background-color: #16a34a;
     }
-    .timetable-scroll::-webkit-scrollbar-thumb:hover {
-      background: #94a3b8;
+    .slot-disabled {
+      background-color: #e2e8f0;
+      color: #94a3b8;
+      cursor: not-allowed;
     }
-    /* Sticky header/column shadows */
-    .sticky-col {
-      position: sticky;
-      left: 0;
-      z-index: 10;
+    .slot-selected {
+      background-color: #2563eb;
+      color: #ffffff;
+      cursor: pointer;
+      box-shadow: inset 0 0 0 2px #93c5fd;
     }
-    .sticky-head {
-      position: sticky;
-      top: 0;
-      z-index: 20;
-    }
-    .sticky-corner {
-      position: sticky;
-      top: 0;
-      left: 0;
-      z-index: 30;
+    .slot-booked {
+      background-color: #94a3b8;
+      color: #ffffff;
+      cursor: not-allowed;
     }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+<body class="bg-slate-100 text-slate-800 min-h-screen">
 
-  <!-- Top Navigation Header -->
-  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-40">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-emerald-500 flex items-center justify-center shadow-inner shrink-0">
-          <!-- Inline SVG 3D Printer Icon -->
-          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9" />
-          </svg>
-        </div>
+  <!-- 強制管理規範玻璃懸浮視窗 -->
+  <div id="rulesOverlay" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div class="glass-modal w-full max-w-2xl rounded-2xl p-6 flex flex-col max-h-[88vh]">
+      <div class="flex items-center justify-between border-b border-slate-300/60 pb-3 mb-4">
         <div>
-          <h1 class="text-lg sm:text-xl font-bold tracking-tight">大葉大學 3D 列印設備管理系統</h1>
-          <p class="text-xs text-slate-300">基準日期：2026-12-27（週日）｜ 週一至五 09:00~17:00 開放起印 ｜ 僅收線材費 NT$2/g</p>
+          <h2 class="text-xl font-bold text-slate-900">3D 列印教室管理規範（必讀）</h2>
+          <p class="text-xs text-slate-600 mt-0.5">請將規範滑動至最底部，確認閱讀完畢後才可進入系統</p>
         </div>
+        <span id="scrollStatusBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">尚未讀完</span>
       </div>
 
-      <!-- Navigation Tabs -->
-      <nav class="flex bg-slate-800 p-1 rounded-xl self-start sm:self-auto w-full sm:w-auto overflow-x-auto">
-        <button id="tab-btn-timetable" onclick="switchTab('timetable')" class="tab-btn flex-1 sm:flex-none whitespace-nowrap px-4 py-2 rounded-lg text-sm font-medium transition-all bg-emerald-500 text-white shadow">
-          課表式預約
+      <div id="rulesScrollBox" class="overflow-y-auto pr-2 space-y-4 text-sm text-slate-700 leading-relaxed flex-1">
+        <section>
+          <h3 class="font-bold text-slate-900 mb-1">1. 開放時間與預約規則</h3>
+          <ul class="list-disc pl-5 space-y-1">
+            <li>開放時段：每週一至週五 09:00～17:00；晚間不開放人員進出操作。</li>
+            <li>提前預約限制：平日預約至少提前 <strong>3 天</strong>申請，最多提前 <strong>14 天</strong>。</li>
+            <li>單次預約最多 <strong>24 小時</strong>，且須依「切片軟體預估時間 ＋ 1 小時緩衝」申請，不得無故拉滿上限。</li>
+            <li>起印與跨日責任：列印任務須於開放時段內啟動並確認首層附著完成後才可離開；長時間列印可超過 17:00 關閉時間。跨日／無人看管列印若於非開放時段發生炒麵、卡料或斷電，教室與管理員不負賠償責任。</li>
+            <li>假日使用：須至少提前 <strong>5 個工作天</strong>於系統申請，並<strong>於預約同時上傳假日使用申請書（核准單）</strong>才能完成預約申請。</li>
+            <li>取消與逾時：預約開始前 24 小時可免費取消；逾時 30 分鐘未簽到視同放棄，累計未到 2 次暫停預約權 14 天。</li>
+          </ul>
+        </section>
+
+        <section>
+          <h3 class="font-bold text-slate-900 mb-1">2. 計費、耗材與結帳規範</h3>
+          <ul class="list-disc pl-5 space-y-1">
+            <li>線材費用：每公克 <strong>NT$2</strong>（重量無條件進位至整數公克），包含模型本體、支撐材、Brim/Raft 與底座。不另收場地租借費。</li>
+            <li>自備線材：一律禁止自備線材，統一使用教室指定耗材。</li>
+            <li>簽退時以教室電子秤<strong>實測重量</strong>為準，並強制開啟相機拍照上傳電子秤讀數畫面與清潔後床面照片（不可選取舊檔案）。</li>
+            <li>列印失敗減免：若屬機台硬體故障且經管理員確認，免收當次失敗耗材費；若屬切片參數或支撐設計錯誤仍須全額計費。</li>
+          </ul>
+        </section>
+
+        <section>
+          <h3 class="font-bold text-slate-900 mb-1">3. 簽到退與設備維護稽核</h3>
+          <ul class="list-disc pl-5 space-y-1">
+            <li>進場簽到時請確認機台平台清潔、無殘料；若發現異常須立即回報管理員。</li>
+            <li>簽退時須移除成品與殘料、清潔平台、確認降溫，並於系統完成秤重與相機拍照上傳。</li>
+            <li>未依規定清台、虛報重量或私自拆改參數者，首次記點警告，二次起停權 30 天並通報指導老師或系辦。</li>
+          </ul>
+        </section>
+
+        <section>
+          <h3 class="font-bold text-slate-900 mb-1">4. 安全紅線與聯絡窗口</h3>
+          <ul class="list-disc pl-5 space-y-1">
+            <li>嚴禁於機台運行時將手伸入運動機構範圍內；遇異常焦味、異音或冒煙，應立即按下急停／關閉總電源並通報。</li>
+            <li>問題聯絡：<code class="bg-slate-200 px-1 rounded">s0344@mail.dyu.edu.tw</code> 或當值教室管理員。</li>
+          </ul>
+        </section>
+      </div>
+
+      <div class="pt-4 mt-4 border-t border-slate-300/60">
+        <button id="agreeRulesBtn" disabled class="w-full py-3 rounded-xl font-bold text-white bg-slate-400 cursor-not-allowed transition">
+          請先滑動至底部以解鎖同意按鈕
         </button>
-        <button id="tab-btn-mybookings" onclick="switchTab('mybookings')" class="tab-btn flex-1 sm:flex-none whitespace-nowrap px-4 py-2 rounded-lg text-sm font-medium transition-all text-slate-300 hover:text-white">
-          我的預約與簽到退
-        </button>
-        <button id="tab-btn-admin" onclick="switchTab('admin')" class="tab-btn flex-1 sm:flex-none whitespace-nowrap px-4 py-2 rounded-lg text-sm font-medium transition-all text-slate-300 hover:text-white">
-          管理員總覽
-        </button>
-      </nav>
+      </div>
+    </div>
+  </div>
+
+  <!-- 主系統畫面 -->
+  <header class="bg-slate-900 text-white shadow">
+    <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div>
+        <h1 class="text-xl font-bold">大葉大學 3D 列印設備管理系統</h1>
+        <p class="text-xs text-slate-300 mt-0.5">基準日期：<span id="baseDateText">2026-12-27</span> ｜ 9 台機台獨立課表 ｜ 線材 NT$2/g（無條件進位）</p>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="switchTab('booking')" id="tab-booking" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold bg-blue-600 text-white">課表預約</button>
+        <button onclick="switchTab('my')" id="tab-my" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold bg-slate-700 text-slate-200 hover:bg-slate-600">我的預約與簽到退</button>
+        <button onclick="switchTab('admin')" id="tab-admin" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold bg-slate-700 text-slate-200 hover:bg-slate-600">管理員總覽</button>
+      </div>
     </div>
   </header>
 
-  <!-- Global Notification Toast (No alert()) -->
-  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+  <main class="max-w-7xl mx-auto px-4 py-6">
 
-  <!-- Main Content Area -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
-
-    <!-- ========================================== -->
-    <!-- TAB 1: 課表式預約 (Timetable & Booking)     -->
-    <!-- ========================================== -->
-    <section id="tab-timetable" class="space-y-5">
-
-      <!-- Rule Quick Summary Bar -->
-      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs sm:text-sm text-slate-600">
-          <span class="flex items-center gap-1.5 font-medium text-slate-800">
-            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> 平日開放：週一～五 09:00–17:00
-          </span>
-          <span>• 平日提前 <strong>3～14 天</strong></span>
-          <span>• 假日提前 <strong>5 個工作天</strong>（需紙本審核）</span>
-          <span>• 單次上限 <strong>24 小時</strong>（可跨日續印，晚間不可單獨起印）</span>
-          <span class="text-rose-600 font-semibold">• 免場地費｜線材 NT$2/g（無條件進位）｜禁自備線材</span>
-        </div>
-        <button onclick="openRulesModal()" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 underline self-start lg:self-auto shrink-0">
-          檢視完整管理規範
-        </button>
+    <!-- 分頁 1：課表預約 -->
+    <section id="panel-booking" class="space-y-6">
+      <!-- 機台選擇 -->
+      <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+        <h2 class="text-sm font-bold text-slate-700 mb-3">選擇機台（共 9 台，每台獨立課表）</h2>
+        <div id="machineButtons" class="flex flex-wrap gap-2"></div>
       </div>
 
-      <!-- Machine Selector Bar -->
-      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
-          <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
-            <span>選擇機台（每台獨立課表）</span>
-            <span id="current-machine-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">A1-01</span>
-          </h2>
-          <span class="text-xs text-slate-500">共 9 台設備：Bambu A1 系列 (4) / P2S 系列 (2) / Creality CR-200B 系列 (3)</span>
-        </div>
-        <div id="machine-selector" class="flex flex-wrap gap-2">
-          <!-- Populated by JS -->
-        </div>
-      </div>
-
-      <!-- Layout: Timetable (Left/Top) + Booking Side Panel (Right/Bottom) -->
-      <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-
-        <!-- Timetable Container -->
-        <div class="xl:col-span-8 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden flex flex-col">
-          <!-- Timetable Controls & Legend -->
-          <div class="p-4 border-b border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="flex items-center gap-2">
-              <button onclick="changeWeek(-1)" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-sm font-medium transition-colors">
-                ← 上週
-              </button>
-              <button onclick="jumpToTodayWeek()" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-medium transition-colors text-slate-600">
-                回到本週
-              </button>
-              <button onclick="changeWeek(1)" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-sm font-medium transition-colors">
-                下週 →
-              </button>
-              <span id="week-range-label" class="ml-2 text-sm font-bold text-slate-800"></span>
-            </div>
-
-            <!-- Legend -->
-            <div class="flex flex-wrap items-center gap-3 text-xs font-medium text-slate-600">
-              <span class="flex items-center gap-1.5">
-                <span class="w-3.5 h-3.5 rounded bg-emerald-500 border border-emerald-600 inline-block"></span> 可預約
-              </span>
-              <span class="flex items-center gap-1.5">
-                <span class="w-3.5 h-3.5 rounded bg-indigo-600 border border-indigo-700 inline-block"></span> 已選取
-              </span>
-              <span class="flex items-center gap-1.5">
-                <span class="w-3.5 h-3.5 rounded bg-slate-300 border border-slate-400 inline-block"></span> 不可預約/非開放/已滿
-              </span>
-              <span class="flex items-center gap-1.5">
-                <span class="w-3.5 h-3.5 rounded bg-amber-100 border border-amber-400 inline-block"></span> 開放起印(09-17)
-              </span>
-            </div>
-          </div>
-
-          <!-- Weekend Warning Banner (Shown conditionally when user selects Sat/Sun) -->
-          <div id="weekend-warning-banner" class="hidden bg-amber-50 border-b border-amber-200 px-4 py-2.5 text-xs sm:text-sm text-amber-900 flex items-start gap-2">
-            <svg class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
-            </svg>
-            <div>
-              <strong>假日使用提醒：</strong>您已選取週末（週六／週日）時段。依教室規範，假日使用須至少提前 5 個工作天申請，並<strong>列印紙本申請單送交系主任審核，須於該週五 17:00 前補交核准單</strong>，否則系統將自動取消預約。
-            </div>
-          </div>
-
-          <!-- Scrollable Timetable Grid -->
-          <div class="timetable-scroll overflow-auto max-h-[600px]">
-            <table class="w-full border-collapse min-w-[680px] text-center select-none">
-              <thead id="timetable-head">
-                <!-- Populated by JS -->
-              </thead>
-              <tbody id="timetable-body">
-                <!-- Populated by JS -->
-              </tbody>
-            </table>
-          </div>
-          <div class="px-4 py-2.5 bg-slate-50 border-t border-slate-200 text-xs text-slate-500 flex flex-wrap justify-between gap-2">
-            <span>提示：請先點擊<strong>綠色開放時段 (09:00–17:00)</strong> 作為起印時間，即可繼續點擊後續連續時段（含跨日／晚間 17:00–09:00）。</span>
-            <button onclick="clearSelection()" class="text-rose-600 hover:underline font-medium">清除選取時段</button>
-          </div>
-        </div>
-
-        <!-- Booking Form Side Panel -->
-        <div class="xl:col-span-4 bg-white border border-slate-200 rounded-2xl shadow-sm p-5 sticky top-20">
-          <h3 class="text-base font-bold text-slate-900 mb-4 flex items-center justify-between">
-            <span>填寫預約與防呆試算</span>
-            <span id="form-machine-tag" class="text-xs font-semibold px-2 py-1 rounded bg-slate-100 text-slate-700">A1-01</span>
-          </h3>
-
-          <form id="booking-form" onsubmit="submitBooking(event)" class="space-y-4">
-            <!-- Selected Range Summary -->
-            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1.5 text-sm">
-              <div class="flex justify-between">
-                <span class="text-slate-500">起印時間：</span>
-                <span id="summary-start" class="font-semibold text-slate-800">尚未選取</span>
-              </div>
-              <div class="flex justify-between">
-                <span class="text-slate-500">結束時間：</span>
-                <span id="summary-end" class="font-semibold text-slate-800">尚未選取</span>
-              </div>
-              <div class="flex justify-between border-t border-slate-200 pt-1.5">
-                <span class="text-slate-500">預約總時數：</span>
-                <span id="summary-hours" class="font-bold text-indigo-700">0 小時</span>
-              </div>
-            </div>
-
-            <!-- Applicant Info -->
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">申請人姓名</label>
-                <input id="input-user" type="text" value="嚴正凱" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">學號 / 實驗室</label>
-                <input id="input-lab" type="text" value="機械自動化實驗室" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-              </div>
-            </div>
-
-            <!-- Filament Material (Classroom provided only) -->
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">線材種類（一律使用教室提供，禁自備）</label>
-              <select id="input-material" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                <option value="PLA (白色)">PLA - 白色（核可跨日／無人看管）</option>
-                <option value="PLA (黑色)">PLA - 黑色（核可跨日／無人看管）</option>
-                <option value="PLA (灰色)">PLA - 灰色（核可跨日／無人看管）</option>
-                <option value="PETG (透明)">PETG - 透明（建議日間看管）</option>
-              </select>
-            </div>
-
-            <!-- Slicer Inputs -->
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">切片預估重量 (g)</label>
-                <input id="input-weight" type="number" step="0.1" min="0.1" value="45.2" oninput="updateCostAndValidation()" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">切片預估時間 (hr)</label>
-                <input id="input-est-time" type="number" step="0.5" min="0.5" max="23" value="3.5" oninput="updateCostAndValidation()" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-              </div>
-            </div>
-
-            <!-- Real-time Validation Error Box -->
-            <div id="validation-error-box" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium space-y-1"></div>
-
-            <!-- Pricing Calculator (NO venue fee) -->
-            <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5">
-              <div class="flex justify-between text-xs text-emerald-800 mb-1">
-                <span>場地／機時租借費</span>
-                <span class="font-semibold">NT$0（免收）</span>
-              </div>
-              <div class="flex justify-between text-xs text-emerald-800 mb-1.5">
-                <span>進位後計費重量（無條件進位）</span>
-                <span id="calc-rounded-weight" class="font-semibold">46 g</span>
-              </div>
-              <div class="flex justify-between items-baseline border-t border-emerald-200 pt-2">
-                <span class="text-sm font-bold text-emerald-900">預估線材費 (NT$2/g)</span>
-                <span id="calc-total-fee" class="text-xl font-extrabold text-emerald-700">NT$92</span>
-              </div>
-              <p class="text-[11px] text-emerald-700 mt-1">實際金額以簽退時教室電子秤實測重量無條件進位為準。</p>
-            </div>
-
-            <!-- Mandatory Rules Acknowledgement Checkbox -->
-            <label class="flex items-start gap-2.5 cursor-pointer bg-slate-50 p-3 rounded-xl border border-slate-200">
-              <input id="input-agree" type="checkbox" class="mt-0.5 w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
-              <span class="text-xs text-slate-700 leading-relaxed">
-                我已詳閱並同意：<strong>首層附著確認後離開、跨日異常自負、禁止自備線材、簽退需拍照上傳電子秤讀數</strong>。
-              </span>
-            </label>
-
-            <button id="submit-booking-btn" type="submit" disabled class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-bold text-sm shadow transition-colors">
-              送出預約申請
-            </button>
-          </form>
-        </div>
-
-      </div>
-    </section>
-
-    <!-- ========================================== -->
-    <!-- TAB 2: 我的預約與簽到退 (Check-in / Out)     -->
-    <!-- ========================================== -->
-    <section id="tab-mybookings" class="hidden space-y-5">
-      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+      <!-- 週課表 -->
+      <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
           <div>
-            <h2 class="text-lg font-bold text-slate-900">我的預約與簽到退稽核</h2>
-            <p class="text-xs text-slate-500">請於進場時拍照留存機台初始狀態，並於簽退時上傳電子秤讀數與清潔後床面照片。</p>
+            <h2 class="text-base font-bold text-slate-900">
+              機台課表：<span id="currentMachineLabel" class="text-blue-600">A1-01</span>
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">
+              以 1 小時為單位。須於 09:00～17:00 內起印，可往晚間連續延長跨日；晚間不可單獨起印。
+            </p>
           </div>
-          <span class="text-xs px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 font-semibold self-start sm:self-auto">
-            目前使用者：嚴正凱
-          </span>
+          <div class="flex items-center gap-3 text-xs">
+            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-green-500 inline-block"></span> 可預約</span>
+            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-blue-600 inline-block"></span> 已選取</span>
+            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-slate-300 inline-block"></span> 不可預約</span>
+          </div>
         </div>
 
-        <div id="my-bookings-list" class="space-y-4">
-          <!-- Populated by JS -->
-        </div>
-      </div>
-    </section>
-
-    <!-- ========================================== -->
-    <!-- TAB 3: 管理員總覽 (Admin Dashboard)         -->
-    <!-- ========================================== -->
-    <section id="tab-admin" class="hidden space-y-5">
-      <!-- Machine Status Summary Cards -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
-          <p class="text-xs text-slate-500 font-medium">總設備數</p>
-          <p class="text-2xl font-bold text-slate-900 mt-1">9 台</p>
-        </div>
-        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
-          <p class="text-xs text-slate-500 font-medium">有效預約筆數</p>
-          <p id="admin-total-bookings" class="text-2xl font-bold text-indigo-600 mt-1">0</p>
-        </div>
-        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
-          <p class="text-xs text-slate-500 font-medium">預估線材總收入（無場地費）</p>
-          <p id="admin-total-revenue" class="text-2xl font-bold text-emerald-600 mt-1">NT$0</p>
-        </div>
-        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
-          <p class="text-xs text-slate-500 font-medium">硬體故障減免筆數</p>
-          <p id="admin-waived-count" class="text-2xl font-bold text-amber-600 mt-1">0</p>
-        </div>
-      </div>
-
-      <!-- Machine Quick Grid -->
-      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
-        <h3 class="text-base font-bold text-slate-900 mb-3">9 台設備即時狀態</h3>
-        <div id="admin-machine-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          <!-- Populated by JS -->
-        </div>
-      </div>
-
-      <!-- All Bookings Table -->
-      <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
-        <div class="p-5 border-b border-slate-200 flex items-center justify-between">
-          <h3 class="text-base font-bold text-slate-900">所有預約紀錄與異常減免審核</h3>
-          <span class="text-xs text-slate-500">管理員確認硬體故障（噴頭堵塞／斷電等）後可執行費用減免</span>
-        </div>
         <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-sm">
-            <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
-              <tr>
-                <th class="px-4 py-3 font-semibold">編號</th>
-                <th class="px-4 py-3 font-semibold">機台</th>
-                <th class="px-4 py-3 font-semibold">申請人</th>
-                <th class="px-4 py-3 font-semibold">預約時段</th>
-                <th class="px-4 py-3 font-semibold">線材 / 重量</th>
-                <th class="px-4 py-3 font-semibold">費用</th>
-                <th class="px-4 py-3 font-semibold">狀態</th>
-                <th class="px-4 py-3 font-semibold text-right">管理操作</th>
-              </tr>
-            </thead>
-            <tbody id="admin-bookings-tbody" class="divide-y divide-slate-100">
-              <!-- Populated by JS -->
-            </tbody>
+          <table class="w-full text-xs border-collapse min-w-[760px]">
+            <thead id="scheduleHead"></thead>
+            <tbody id="scheduleBody"></tbody>
           </table>
         </div>
+      </div>
+
+      <!-- 預約表單 -->
+      <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+        <h2 class="text-base font-bold text-slate-900 mb-4">預約資訊與防呆檢核</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">申請人姓名／學號</label>
+            <input id="applicantInput" type="text" placeholder="例如：王小明 / F1234567" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">切片預估時間（小時）</label>
+            <input id="estHoursInput" type="number" min="0.5" step="0.5" value="2" oninput="validateBookingForm()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+            <p class="text-[11px] text-slate-500 mt-1">上限 = 預估時間 + 1 小時緩衝（向上取整）</p>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">切片預估重量（g）</label>
+            <input id="estWeightInput" type="number" min="1" step="0.1" value="20" oninput="validateBookingForm()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+            <p id="estCostText" class="text-[11px] text-blue-600 font-semibold mt-1">預估線材費：NT$40（無條件進位）</p>
+          </div>
+        </div>
+
+        <!-- 假日申請書上傳區塊（選到假日才會顯示） -->
+        <div id="holidayUploadBox" class="hidden mt-4 p-4 rounded-xl bg-amber-50 border border-amber-300">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-amber-900">⚠️ 已選取假日時段：須上傳「假日使用申請書」</h3>
+              <p class="text-xs text-amber-700 mt-0.5">假日使用需至少提前 5 個工作天申請，並於預約同時上傳核准單（PDF / JPG / PNG）。</p>
+            </div>
+            <input id="holidayFileInput" type="file" accept=".pdf,image/*" onchange="validateBookingForm()" class="text-xs" />
+          </div>
+          <p id="holidayFileName" class="text-xs font-semibold text-emerald-700 mt-2 hidden"></p>
+        </div>
+
+        <div class="mt-4 p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <span class="font-semibold text-slate-700">已選取時段：</span>
+            <span id="selectedSummary" class="text-slate-600">尚未選取</span>
+          </div>
+          <button onclick="clearSelection()" class="text-rose-600 font-semibold hover:underline self-start sm:self-auto">清除選取</button>
+        </div>
+
+        <div id="validationMsg" class="mt-3 text-xs font-semibold text-rose-600"></div>
+
+        <button id="submitBookingBtn" onclick="submitBooking()" disabled class="mt-4 px-6 py-2.5 rounded-xl text-sm font-bold text-white bg-slate-400 cursor-not-allowed">
+          送出預約申請
+        </button>
+      </div>
+    </section>
+
+    <!-- 分頁 2：我的預約與簽到退 -->
+    <section id="panel-my" class="hidden space-y-4">
+      <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+        <h2 class="text-base font-bold text-slate-900 mb-3">我的預約紀錄與簽退拍照</h2>
+        <div id="myBookingsContainer" class="space-y-4"></div>
+      </div>
+    </section>
+
+    <!-- 分頁 3：管理員總覽 -->
+    <section id="panel-admin" class="hidden space-y-4">
+      <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+        <h2 class="text-base font-bold text-slate-900 mb-3">管理員總覽</h2>
+        <div id="adminBookingsContainer" class="space-y-3"></div>
       </div>
     </section>
 
   </main>
 
-  <!-- Rules Modal -->
-  <div id="rules-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
-      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
-        <h3 class="text-base font-bold">大葉大學 3D 列印教室完整管理規範</h3>
-        <button onclick="closeRulesModal()" class="text-slate-300 hover:text-white text-xl font-bold leading-none">&times;</button>
+  <!-- 相機拍照 Modal -->
+  <div id="cameraModal" class="hidden fixed inset-0 z-50 bg-slate-900/80 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-4 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 id="cameraModalTitle" class="font-bold text-slate-900 text-sm">開啟相機拍照</h3>
+        <button onclick="closeCameraModal()" class="text-slate-500 hover:text-slate-800 font-bold text-lg">&times;</button>
       </div>
-      <div class="p-6 overflow-y-auto space-y-4 text-sm text-slate-700 leading-relaxed">
-        <div>
-          <h4 class="font-bold text-slate-900 mb-1">1. 開放時間與預約規則</h4>
-          <ul class="list-disc pl-5 space-y-1">
-            <li>開放時段：每週一至週五 09:00～17:00，晚間不開放人員進出。</li>
-            <li>平日預約：至少提前 <strong>3 天</strong>，最多提前 <strong>14 天</strong>。</li>
-            <li>單次預約最多 <strong>24 小時</strong>，且不得超過「切片預估時間 ＋ 1 小時緩衝」。</li>
-            <li>列印須在 09:00–17:00 內啟動並確認首層附著完成，長時間可跨日續印；晚間不可單獨起印。</li>
-            <li>假日使用：須提前 <strong>5 個工作天</strong>申請，並於該週五 17:00 前補交系主任核准紙本單。</li>
-          </ul>
-        </div>
-        <div>
-          <h4 class="font-bold text-slate-900 mb-1">2. 計費與耗材規範（免場地費）</h4>
-          <ul class="list-disc pl-5 space-y-1">
-            <li>線材費用：每公克 <strong>NT$2</strong>（無條件進位至整數公克），含支撐材、Brim/Raft 與底座。</li>
-            <li><strong>一律禁止自備線材</strong>，統一使用教室指定耗材。</li>
-            <li>機台硬體故障（經管理員確認）免收當次失敗耗材費；切片錯誤或未確認首層導致失敗仍須全額計費。</li>
-          </ul>
-        </div>
-        <div>
-          <h4 class="font-bold text-slate-900 mb-1">3. 簽到退稽核</h4>
-          <ul class="list-disc pl-5 space-y-1">
-            <li>簽到：拍照上傳機台初始狀態。</li>
-            <li>簽退：移除成品與殘料、清潔平台、關閉加熱，並現場拍攝電子秤讀數照片與復原後床面照片（含時間戳記）。</li>
-          </ul>
+
+      <div class="relative bg-black rounded-xl overflow-hidden aspect-[4/3] flex items-center justify-center">
+        <video id="cameraVideo" autoplay playsinline class="w-full h-full object-cover hidden"></video>
+        <img id="cameraPreviewImg" class="w-full h-full object-contain hidden" />
+        <div id="cameraFallbackMsg" class="text-white text-xs text-center p-4 hidden">
+          無法直接啟動即時鏡頭（權限被拒或無鏡頭裝置）。<br />
+          可使用下方「原生相機拍照」或「模擬相機拍攝（僅供測試）」。
         </div>
       </div>
-      <div class="px-6 py-3 bg-slate-50 border-t border-slate-200 flex justify-end">
-        <button onclick="closeRulesModal()" class="px-4 py-2 rounded-lg bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800">關閉</button>
+      <canvas id="cameraCanvas" class="hidden"></canvas>
+
+      <div class="flex flex-wrap gap-2 justify-center">
+        <button id="switchCamBtn" onclick="switchCameraFacing()" class="hidden px-3 py-1.5 rounded-lg bg-slate-200 text-xs font-semibold">切換鏡頭</button>
+        <button id="shutterBtn" onclick="captureFromVideo()" class="hidden px-4 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold">拍照快門</button>
+        <button id="retakeBtn" onclick="retakePhoto()" class="hidden px-3 py-1.5 rounded-lg bg-amber-500 text-white text-xs font-bold">重拍</button>
+        <button id="confirmPhotoBtn" onclick="confirmCapturedPhoto()" class="hidden px-4 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold">確認使用</button>
+        <label class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold cursor-pointer">
+          原生相機拍照
+          <input type="file" accept="image/*" capture="environment" onchange="handleNativeCamera(event)" class="hidden" />
+        </label>
+        <button onclick="simulateCameraShot()" class="px-3 py-1.5 rounded-lg bg-slate-700 text-white text-xs font-bold">模擬相機拍攝（僅供測試）</button>
       </div>
     </div>
   </div>
 
-  <!-- Camera Capture Modal (Live getUserMedia + Fallback Controls) -->
-  <div id="camera-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-slate-900 text-white border border-slate-700 rounded-2xl max-w-xl w-full overflow-hidden shadow-2xl">
-      <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
-        <div>
-          <h3 id="camera-modal-title" class="text-sm sm:text-base font-bold">現場相機拍照</h3>
-          <p id="camera-modal-subtitle" class="text-xs text-slate-400">防灌水稽核：照片將自動寫入拍攝時間戳記浮水印</p>
-        </div>
-        <button onclick="closeCameraModal()" class="text-slate-400 hover:text-white text-2xl leading-none">&times;</button>
-      </div>
-
-      <div class="p-4 space-y-4">
-        <!-- Live Video / Captured Preview Stage -->
-        <div class="relative bg-black rounded-xl overflow-hidden aspect-video flex items-center justify-center border border-slate-800">
-          <video id="camera-video" autoplay playsinline muted class="w-full h-full object-cover"></video>
-          <img id="camera-captured-preview" class="hidden w-full h-full object-contain bg-black" alt="拍攝預覽" />
-          <canvas id="camera-canvas" class="hidden"></canvas>
-
-          <!-- Live Timestamp Overlay -->
-          <div id="camera-live-stamp" class="absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded bg-black/65 text-[11px] font-mono text-emerald-300 pointer-events-none">
-            --
-          </div>
-
-          <!-- Status / Error Message when getUserMedia unavailable -->
-          <div id="camera-fallback-msg" class="hidden absolute inset-0 bg-slate-900/95 p-5 flex flex-col items-center justify-center text-center space-y-2">
-            <p id="camera-error-text" class="text-sm font-semibold text-amber-300">無法開啟即時相機串流</p>
-            <p class="text-xs text-slate-400 max-w-md">可能是瀏覽器權限被拒、無實體鏡頭或 iframe 沙盒限制。可使用下方原生相機喚起或測試用模擬快門。</p>
-          </div>
-        </div>
-
-        <!-- Camera Action Controls -->
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex flex-wrap items-center gap-2">
-            <button id="camera-switch-btn" type="button" onclick="switchCameraFacing()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold border border-slate-600">
-              切換前後鏡頭
-            </button>
-            <button id="camera-snap-btn" type="button" onclick="captureCameraPhoto()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 text-xs sm:text-sm font-extrabold">
-              拍照快門
-            </button>
-            <button id="camera-retake-btn" type="button" onclick="retakeCameraPhoto()" class="hidden px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold">
-              重拍
-            </button>
-          </div>
-
-          <button id="camera-confirm-btn" type="button" disabled onclick="confirmCameraPhoto()" class="px-4 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-600 disabled:bg-slate-700 disabled:text-slate-400 text-white text-xs sm:text-sm font-bold">
-            確認使用此照片
-          </button>
-        </div>
-
-        <!-- Dual-layer Fallback Bar (Native Capture + Simulated Test Shot) -->
-        <div class="pt-3 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-          <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer border border-slate-700">
-            <span>原生相機喚起 (capture)</span>
-            <input id="camera-native-input" type="file" accept="image/*" capture="environment" onchange="handleNativeCameraCapture(event)" class="hidden" />
-          </label>
-          <button type="button" onclick="captureSimulatedShot()" class="px-3 py-1.5 rounded-lg bg-amber-950/70 hover:bg-amber-900 text-amber-200 border border-amber-700/60 font-semibold">
-            模擬相機拍攝（僅供測試）
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Application Script -->
   <script>
-    // =========================================================================
-    // 1. Constants & Initial Classroom Data
-    // =========================================================================
-    const BASE_TODAY_STR = '2026-12-27'; // Sunday, Dec 27, 2026
-    const BASE_TODAY = parseDateLocal(BASE_TODAY_STR);
-
+    const BASE_DATE = new Date('2026-12-27T00:00:00');
     const MACHINES = [
-      'A1-01',
-      'A1-02',
-      'A1-03',
-      'A1-04',
-      'P2S-01',
-      'P2S-02',
+      'A1-01', 'A1-02', 'A1-03', 'A1-04',
+      'P2S-01', 'P2S-02',
       'Creality 創想三維 CR-200B 01',
       'Creality 創想三維 CR-200B 02',
       'Creality 創想三維 CR-200B 03'
     ];
+    const HOURS = Array.from({ length: 24 }, (_, i) => i);
+    const DAYS_COUNT = 14;
 
-    let currentTab = 'timetable';
-    let selectedMachine = MACHINES[0];
-    // Week start (Sunday) of the currently displayed week
-    let currentWeekStart = getSunday(BASE_TODAY);
-    // Selected slots for current booking: Array of { dateStr: 'YYYY-MM-DD', hour: 0..23 }
-    let selectedSlots = [];
-    let bookingCounter = 104;
+    let currentMachine = MACHINES[0];
+    let selectedSlots = []; // { dateStr, hour, isWeekend }
+    let bookings = []; // 已移除所有示範假資料
 
-    // Camera Modal State
-    let cameraSession = {
-      bookingId: null,
-      field: null, // 'checkInPhoto' | 'scalePhoto' | 'cleanBedPhoto'
-      label: '',
-      stream: null,
-      facingMode: 'environment',
-      capturedDataUrl: null,
-      capturedTimestamp: null,
-      isSimulated: false,
-      clockTimer: null
-    };
+    // 相機狀態
+    let activeCameraBookingId = null;
+    let activeCameraField = null; // 'scale' | 'bed'
+    let mediaStream = null;
+    let currentFacing = 'environment';
+    let capturedDataUrl = null;
+    const tempPhotos = {}; // bookingId -> { scale, bed }
 
-    // Pre-populated realistic dummy bookings
-    let bookings = [
-      {
-        id: 'BK-101',
-        machine: 'A1-01',
-        user: '林志明',
-        lab: '智慧製造實驗室',
-        material: 'PLA (白色)',
-        slots: generateContinuousSlots('2026-12-30', 10, 4), // Wed 10:00~14:00
-        estWeight: 38.4,
-        estTime: 3.5,
-        actualWeight: null,
-        fee: Math.ceil(38.4) * 2,
-        status: 'confirmed', // confirmed, checked_in, completed, waived
-        checkInPhoto: null,
-        checkInTime: null,
-        checkInSimulated: false,
-        scalePhoto: null,
-        scaleTime: null,
-        scaleSimulated: false,
-        cleanBedPhoto: null,
-        cleanBedTime: null,
-        cleanBedSimulated: false,
-        isWeekend: false
-      },
-      {
-        id: 'BK-102',
-        machine: 'P2S-01',
-        user: '陳家豪',
-        lab: '機器人專題組',
-        material: 'PLA (黑色)',
-        slots: generateContinuousSlots('2026-12-31', 15, 6), // Thu 15:00~21:00 (after-hours continuation)
-        estWeight: 92.1,
-        estTime: 5.5,
-        actualWeight: null,
-        fee: Math.ceil(92.1) * 2,
-        status: 'confirmed',
-        checkInPhoto: null,
-        checkInTime: null,
-        checkInSimulated: false,
-        scalePhoto: null,
-        scaleTime: null,
-        scaleSimulated: false,
-        cleanBedPhoto: null,
-        cleanBedTime: null,
-        cleanBedSimulated: false,
-        isWeekend: false
-      },
-      {
-        id: 'BK-103',
-        machine: 'A1-02',
-        user: '嚴正凱',
-        lab: '機械自動化實驗室',
-        material: 'PLA (灰色)',
-        slots: generateContinuousSlots('2026-12-30', 13, 3), // Wed 13:00~16:00
-        estWeight: 26.2,
-        estTime: 2.5,
-        actualWeight: null,
-        fee: Math.ceil(26.2) * 2,
-        status: 'confirmed',
-        checkInPhoto: null,
-        checkInTime: null,
-        checkInSimulated: false,
-        scalePhoto: null,
-        scaleTime: null,
-        scaleSimulated: false,
-        cleanBedPhoto: null,
-        cleanBedTime: null,
-        cleanBedSimulated: false,
-        isWeekend: false
+    // 1. 強制滑動管理規範
+    const rulesScrollBox = document.getElementById('rulesScrollBox');
+    const agreeRulesBtn = document.getElementById('agreeRulesBtn');
+    const scrollStatusBadge = document.getElementById('scrollStatusBadge');
+
+    rulesScrollBox.addEventListener('scroll', () => {
+      const atBottom = rulesScrollBox.scrollTop + rulesScrollBox.clientHeight >= rulesScrollBox.scrollHeight - 10;
+      if (atBottom) {
+        agreeRulesBtn.disabled = false;
+        agreeRulesBtn.className = 'w-full py-3 rounded-xl font-bold text-white bg-emerald-600 hover:bg-emerald-700 cursor-pointer transition';
+        agreeRulesBtn.textContent = '我已閱讀並同意管理規範，進入系統';
+        scrollStatusBadge.textContent = '已讀完';
+        scrollStatusBadge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800';
       }
-    ];
+    });
 
-    // =========================================================================
-    // 2. Date & Slot Utility Functions
-    // =========================================================================
-    function parseDateLocal(dateStr) {
-      const [y, m, d] = dateStr.split('-').map(Number);
-      return new Date(y, m - 1, d, 0, 0, 0, 0);
+    agreeRulesBtn.addEventListener('click', () => {
+      if (!agreeRulesBtn.disabled) {
+        document.getElementById('rulesOverlay').classList.add('hidden');
+      }
+    });
+
+    // 工具函式
+    function formatDate(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
     }
 
-    function formatDateLocal(date) {
-      const y = date.getFullYear();
-      const m = String(date.getMonth() + 1).padStart(2, '0');
-      const d = String(date.getDate()).padStart(2, '0');
-      return `${y}-${m}-${d}`;
+    function getDayName(d) {
+      return ['日', '一', '二', '三', '四', '五', '六'][d.getDay()];
     }
 
-    function addDays(date, days) {
-      const d = new Date(date.getTime());
-      d.setDate(d.getDate() + days);
-      return d;
+    function getDatesList() {
+      const list = [];
+      for (let i = 0; i < DAYS_COUNT; i++) {
+        const d = new Date(BASE_DATE);
+        d.setDate(BASE_DATE.getDate() + i);
+        list.push(d);
+      }
+      return list;
     }
 
-    function getSunday(date) {
-      const d = new Date(date.getTime());
-      const day = d.getDay(); // 0 = Sun
-      d.setDate(d.getDate() - day);
-      return d;
-    }
-
-    function diffDays(dateA, dateB) {
-      const msPerDay = 24 * 60 * 60 * 1000;
-      const a = Date.UTC(dateA.getFullYear(), dateA.getMonth(), dateA.getDate());
-      const b = Date.UTC(dateB.getFullYear(), dateB.getMonth(), dateB.getDate());
-      return Math.round((a - b) / msPerDay);
-    }
-
-    function countWorkingDaysAhead(fromDate, toDate) {
-      if (toDate <= fromDate) return 0;
+    function getBusinessDaysDiff(targetDate) {
       let count = 0;
-      let cur = addDays(fromDate, 1);
-      while (cur <= toDate) {
-        const dow = cur.getDay();
+      const d = new Date(BASE_DATE);
+      while (d < targetDate) {
+        d.setDate(d.getDate() + 1);
+        const dow = d.getDay();
         if (dow !== 0 && dow !== 6) count++;
-        cur = addDays(cur, 1);
       }
       return count;
     }
 
-    function slotToEpochHour(dateStr, hour) {
-      const d = parseDateLocal(dateStr);
-      return Math.floor(d.getTime() / (3600 * 1000)) + hour;
-    }
-
-    function generateContinuousSlots(startDateStr, startHour, count) {
-      const arr = [];
-      let curDate = parseDateLocal(startDateStr);
-      let curHour = startHour;
-      for (let i = 0; i < count; i++) {
-        arr.push({ dateStr: formatDateLocal(curDate), hour: curHour });
-        curHour++;
-        if (curHour >= 24) {
-          curHour = 0;
-          curDate = addDays(curDate, 1);
-        }
-      }
-      return arr;
-    }
-
-    function formatSlotRange(slots) {
-      if (!slots || slots.length === 0) return { start: '尚未選取', end: '尚未選取' };
-      const sorted = [...slots].sort((a, b) => slotToEpochHour(a.dateStr, a.hour) - slotToEpochHour(b.dateStr, b.hour));
-      const first = sorted[0];
-      const last = sorted[sorted.length - 1];
-      let endDate = parseDateLocal(last.dateStr);
-      let endHour = last.hour + 1;
-      if (endHour >= 24) {
-        endHour = 0;
-        endDate = addDays(endDate, 1);
-      }
-      const startStr = `${first.dateStr} ${String(first.hour).padStart(2, '0')}:00`;
-      const endStr = `${formatDateLocal(endDate)} ${String(endHour).padStart(2, '0')}:00`;
-      return { start: startStr, end: endStr };
-    }
-
-    function isDaytimeOpen(dateStr, hour) {
-      const dow = parseDateLocal(dateStr).getDay();
-      return dow >= 1 && dow <= 5 && hour >= 9 && hour < 17;
-    }
-
-    function isWeekend(dateStr) {
-      const dow = parseDateLocal(dateStr).getDay();
-      return dow === 0 || dow === 6;
-    }
-
     function isSlotBooked(machine, dateStr, hour) {
-      return bookings.some(
-        b => b.machine === machine && b.status !== 'cancelled' &&
+      return bookings.some(b =>
+        b.machine === machine &&
+        b.status !== 'cancelled' &&
         b.slots.some(s => s.dateStr === dateStr && s.hour === hour)
       );
     }
 
-    function isSlotSelected(dateStr, hour) {
-      return selectedSlots.some(s => s.dateStr === dateStr && s.hour === hour);
-    }
-
-    // Check advance window rule for a given date
-    function getDateWindowStatus(dateStr) {
-      const target = parseDateLocal(dateStr);
-      const daysAhead = diffDays(target, BASE_TODAY);
-      const wknd = isWeekend(dateStr);
-
-      if (daysAhead < 0) return { ok: false, reason: '已過去的日期' };
-      if (daysAhead > 14) return { ok: false, reason: '超過最多提前 14 天限制' };
-
-      if (wknd) {
-        const workDays = countWorkingDaysAhead(BASE_TODAY, target);
-        if (workDays < 5) {
-          return { ok: false, reason: `假日須提前至少 5 個工作天（目前僅 ${workDays} 個工作天）` };
-        }
-        return { ok: true, isWeekend: true };
-      } else {
-        if (daysAhead < 3) {
-          return { ok: false, reason: `平日須至少提前 3 天預約（目前僅提前 ${daysAhead} 天）` };
-        }
-        return { ok: true, isWeekend: false };
-      }
-    }
-
-    // =========================================================================
-    // 3. UI Rendering Functions
-    // =========================================================================
-    function showToast(message, type = 'success') {
-      const container = document.getElementById('toast-container');
-      const toast = document.createElement('div');
-      const colors = {
-        success: 'bg-emerald-600 text-white',
-        error: 'bg-rose-600 text-white',
-        warning: 'bg-amber-500 text-white',
-        info: 'bg-slate-800 text-white'
-      };
-      toast.className = `${colors[type] || colors.info} pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center justify-between gap-3 transition-all`;
-      toast.innerHTML = `<span>${message}</span><button onclick="this.parentElement.remove()" class="text-white/80 hover:text-white font-bold">&times;</button>`;
-      container.appendChild(toast);
-      setTimeout(() => {
-        if (toast.parentElement) toast.remove();
-      }, 4500);
-    }
-
-    function switchTab(tab) {
-      currentTab = tab;
-      document.querySelectorAll('.tab-btn').forEach(btn => {
-        btn.classList.remove('bg-emerald-500', 'text-white', 'shadow');
-        btn.classList.add('text-slate-300');
+    // 渲染機台按鈕
+    function renderMachineButtons() {
+      const box = document.getElementById('machineButtons');
+      box.innerHTML = '';
+      MACHINES.forEach(m => {
+        const btn = document.createElement('button');
+        btn.textContent = m;
+        btn.className = m === currentMachine
+          ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white'
+          : 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200';
+        btn.onclick = () => {
+          currentMachine = m;
+          selectedSlots = [];
+          document.getElementById('currentMachineLabel').textContent = m;
+          renderMachineButtons();
+          renderSchedule();
+          validateBookingForm();
+        };
+        box.appendChild(btn);
       });
-      const activeBtn = document.getElementById(`tab-btn-${tab}`);
-      activeBtn.classList.add('bg-emerald-500', 'text-white', 'shadow');
-      activeBtn.classList.remove('text-slate-300');
-
-      document.getElementById('tab-timetable').classList.toggle('hidden', tab !== 'timetable');
-      document.getElementById('tab-mybookings').classList.toggle('hidden', tab !== 'mybookings');
-      document.getElementById('tab-admin').classList.toggle('hidden', tab !== 'admin');
-
-      if (tab === 'timetable') renderTimetable();
-      if (tab === 'mybookings') renderMyBookings();
-      if (tab === 'admin') renderAdminDashboard();
     }
 
-    function renderMachineSelector() {
-      const container = document.getElementById('machine-selector');
-      container.innerHTML = MACHINES.map(m => {
-        const active = m === selectedMachine;
-        return `
-          <button onclick="selectMachine('${m}')" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all border ${
-            active
-              ? 'bg-emerald-600 text-white border-emerald-700 shadow-sm'
-              : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-          }">
-            ${m}
-          </button>
-        `;
-      }).join('');
-      document.getElementById('current-machine-badge').textContent = selectedMachine;
-      document.getElementById('form-machine-tag').textContent = selectedMachine;
-    }
+    // 渲染課表
+    function renderSchedule() {
+      const dates = getDatesList();
+      const thead = document.getElementById('scheduleHead');
+      const tbody = document.getElementById('scheduleBody');
 
-    function selectMachine(machine) {
-      if (selectedMachine !== machine) {
-        selectedMachine = machine;
-        selectedSlots = [];
-        renderMachineSelector();
-        renderTimetable();
-        updateBookingSummary();
-      }
-    }
+      let headHtml = '<tr><th class="border border-slate-200 bg-slate-100 p-2 sticky left-0 z-10">時段</th>';
+      dates.forEach(d => {
+        const dow = d.getDay();
+        const isWk = dow === 0 || dow === 6;
+        headHtml += `<th class="border border-slate-200 p-1.5 ${isWk ? 'bg-amber-50 text-amber-800' : 'bg-slate-50 text-slate-700'}">
+          <div>${formatDate(d).slice(5)}</div>
+          <div class="text-[10px]">(${getDayName(d)})</div>
+        </th>`;
+      });
+      headHtml += '</tr>';
+      thead.innerHTML = headHtml;
 
-    function changeWeek(delta) {
-      currentWeekStart = addDays(currentWeekStart, delta * 7);
-      renderTimetable();
-    }
-
-    function jumpToTodayWeek() {
-      currentWeekStart = getSunday(BASE_TODAY);
-      renderTimetable();
-    }
-
-    function renderTimetable() {
-      const days = [];
-      const dayNames = ['日', '一', '二', '三', '四', '五', '六'];
-      for (let i = 0; i < 7; i++) {
-        days.push(addDays(currentWeekStart, i));
-      }
-
-      const startLabel = formatDateLocal(days[0]);
-      const endLabel = formatDateLocal(days[6]);
-      document.getElementById('week-range-label').textContent = `${startLabel} ~ ${endLabel}`;
-
-      // Header
-      const headHtml = `
-        <tr class="bg-slate-100 text-slate-700 text-xs border-b border-slate-200">
-          <th class="sticky-corner bg-slate-100 border-r border-slate-200 px-2 py-2.5 w-16 font-semibold">時段</th>
-          ${days.map(d => {
-            const ds = formatDateLocal(d);
-            const dow = d.getDay();
-            const wknd = dow === 0 || dow === 6;
-            const isToday = ds === BASE_TODAY_STR;
-            return `
-              <th class="sticky-head border-r border-slate-200 px-2 py-2 min-w-[88px] ${wknd ? 'bg-amber-50 text-amber-900' : 'bg-slate-100'}">
-                <div class="font-bold">${ds.slice(5)} (${dayNames[dow]})</div>
-                <div class="text-[10px] font-normal ${isToday ? 'text-indigo-600 font-bold' : 'text-slate-500'}">
-                  ${isToday ? '今天' : wknd ? '假日(需紙本)' : '平日'}
-                </div>
-              </th>
-            `;
-          }).join('')}
-        </tr>
-      `;
-      document.getElementById('timetable-head').innerHTML = headHtml;
-
-      // Determine current selection range for enabling continuous extension into evening/cross-day
-      let minSelEpoch = null;
-      let maxSelEpoch = null;
-      if (selectedSlots.length > 0) {
-        const epochs = selectedSlots.map(s => slotToEpochHour(s.dateStr, s.hour));
-        minSelEpoch = Math.min(...epochs);
-        maxSelEpoch = Math.max(...epochs);
-      }
-
-      // Rows 00:00 ~ 23:00
       let bodyHtml = '';
-      for (let h = 0; h < 24; h++) {
-        const isOpenHour = h >= 9 && h < 17;
-        const hourLabel = `${String(h).padStart(2, '0')}:00`;
-        bodyHtml += `<tr class="border-b border-slate-200 ${isOpenHour ? 'bg-amber-50/30' : ''}">`;
-        bodyHtml += `
-          <td class="sticky-col bg-slate-50 border-r border-slate-200 text-xs font-mono font-semibold text-slate-600 py-2">
-            ${hourLabel}
-          </td>
-        `;
+      HOURS.forEach(h => {
+        const label = `${String(h).padStart(2, '0')}:00`;
+        bodyHtml += `<tr><td class="border border-slate-200 bg-slate-50 p-1.5 text-center font-semibold sticky left-0">${label}</td>`;
+        dates.forEach((d, dayIdx) => {
+          const dateStr = formatDate(d);
+          const dow = d.getDay();
+          const isWeekend = dow === 0 || dow === 6;
+          const booked = isSlotBooked(currentMachine, dateStr, h);
+          const isSelected = selectedSlots.some(s => s.dateStr === dateStr && s.hour === h);
 
-        for (const d of days) {
-          const ds = formatDateLocal(d);
-          const epoch = slotToEpochHour(ds, h);
-          const booked = isSlotBooked(selectedMachine, ds, h);
-          const selected = isSlotSelected(ds, h);
-          const openStart = isDaytimeOpen(ds, h);
-          const winStatus = getDateWindowStatus(ds);
+          // 提前天數檢查
+          const bDays = getBusinessDaysDiff(d);
+          const dateAllowed = isWeekend ? (bDays >= 5) : (dayIdx >= 3 && dayIdx <= 14);
+          // 開放時段 09:00-17:00 可起印，或已選取時段後可往後延伸跨日
+          const isOpenHour = h >= 9 && h < 17;
+          const canExtend = selectedSlots.length > 0 && isAdjacentAfterSelection(dateStr, h);
+          const clickable = !booked && dateAllowed && (isOpenHour || canExtend || isSelected);
 
-          // Determine if this cell is clickable
-          let canClick = false;
-          let tooltip = '';
-          let cellClass = '';
-          let label = '';
+          let cls = 'slot-disabled';
+          if (booked) cls = 'slot-booked';
+          else if (isSelected) cls = 'slot-selected';
+          else if (clickable) cls = 'slot-available';
 
-          if (booked) {
-            cellClass = 'bg-slate-300 text-slate-600 cursor-not-allowed';
-            label = '已預約';
-            tooltip = '此時段已被預約';
-          } else if (selected) {
-            canClick = true;
-            cellClass = 'bg-indigo-600 text-white font-bold ring-2 ring-inset ring-indigo-300 cursor-pointer hover:bg-indigo-700';
-            label = '已選取';
-            tooltip = '點擊取消選取';
-          } else if (!winStatus.ok) {
-            cellClass = 'bg-slate-300 text-slate-500 cursor-not-allowed';
-            label = '不可預約';
-            tooltip = winStatus.reason;
-          } else if (selectedSlots.length === 0) {
-            // No selection yet: only valid open hours (Mon-Fri 09:00-17:00) or valid weekend (>=5 working days) daytime can start
-            if (openStart || (winStatus.isWeekend && h >= 9 && h < 17)) {
-              canClick = true;
-              cellClass = 'bg-emerald-500 hover:bg-emerald-600 text-white font-semibold cursor-pointer transition-colors';
-              label = '可預約';
-              tooltip = winStatus.isWeekend
-                ? '假日可預約起印（須提前5工作天並送系主任紙本審核）'
-                : '點擊選取為起印時段';
-            } else {
-              cellClass = 'bg-slate-300 text-slate-500 cursor-not-allowed';
-              label = '非起印';
-              tooltip = '晚間時段 (17:00–09:00) 不可單獨作為起印時間，須先選取日間開放時段後再向後延伸';
-            }
-          } else {
-            // Already have selection: allow continuous extension forward or backward (if within 24h)
-            const isNext = epoch === maxSelEpoch + 1;
-            const isPrev = epoch === minSelEpoch - 1;
-            if ((isNext || isPrev) && selectedSlots.length < 24) {
-              // If extending backward, the new start must still be an open daytime hour
-              if (isPrev && !(openStart || (winStatus.isWeekend && h >= 9 && h < 17))) {
-                cellClass = 'bg-slate-300 text-slate-500 cursor-not-allowed';
-                label = '非起印';
-                tooltip = '起印時間必須落在 09:00–17:00 內';
-              } else {
-                canClick = true;
-                cellClass = 'bg-emerald-500 hover:bg-emerald-600 text-white font-semibold cursor-pointer transition-colors';
-                label = isNext && !openStart ? '可續印' : '可預約';
-                tooltip = '點擊延伸連續預約時段（單次上限 24 小時）';
-              }
-            } else {
-              cellClass = 'bg-slate-300 text-slate-500 cursor-not-allowed';
-              label = selectedSlots.length >= 24 ? '已滿24h' : '不連續';
-              tooltip = selectedSlots.length >= 24
-                ? '單次預約最多 24 小時'
-                : '請選取與目前時段連續的格子';
-            }
-          }
-
-          bodyHtml += `
-            <td class="border-r border-slate-200 p-0.5">
-              <button
-                type="button"
-                title="${tooltip}"
-                ${canClick ? `onclick="toggleSlot('${ds}', ${h})"` : 'disabled'}
-                class="w-full h-8 rounded text-[11px] leading-none flex items-center justify-center ${cellClass}"
-              >
-                ${label}
-              </button>
-            </td>
-          `;
-        }
-        bodyHtml += `</tr>`;
-      }
-      document.getElementById('timetable-body').innerHTML = bodyHtml;
-
-      // Toggle weekend warning banner if any selected slot is on Sat/Sun
-      const hasWeekend = selectedSlots.some(s => isWeekend(s.dateStr));
-      document.getElementById('weekend-warning-banner').classList.toggle('hidden', !hasWeekend);
+          const attr = clickable ? `onclick="toggleSlot('${dateStr}', ${h}, ${isWeekend})"` : '';
+          bodyHtml += `<td class="border border-slate-200 p-1 text-center ${cls}" ${attr}>${booked ? '已訂' : (isSelected ? '✓' : '')}</td>`;
+        });
+        bodyHtml += '</tr>';
+      });
+      tbody.innerHTML = bodyHtml;
     }
 
-    function toggleSlot(dateStr, hour) {
+    function toAbsoluteHour(dateStr, hour) {
+      const d = new Date(`${dateStr}T00:00:00`);
+      return Math.floor((d - BASE_DATE) / 3600000) + hour;
+    }
+
+    function isAdjacentAfterSelection(dateStr, hour) {
+      if (selectedSlots.length === 0) return false;
+      const absList = selectedSlots.map(s => toAbsoluteHour(s.dateStr, s.hour)).sort((a, b) => a - b);
+      const target = toAbsoluteHour(dateStr, hour);
+      return target === absList[absList.length - 1] + 1;
+    }
+
+    function toggleSlot(dateStr, hour, isWeekend) {
       const idx = selectedSlots.findIndex(s => s.dateStr === dateStr && s.hour === hour);
       if (idx >= 0) {
-        // Only allow removing from the start or end to keep continuity
-        const epochs = selectedSlots.map(s => slotToEpochHour(s.dateStr, s.hour));
-        const targetEpoch = slotToEpochHour(dateStr, hour);
-        const minE = Math.min(...epochs);
-        const maxE = Math.max(...epochs);
-        if (targetEpoch === minE || targetEpoch === maxE) {
-          selectedSlots.splice(idx, 1);
-        } else {
-          showToast('請從選取時段的最前或最後一小時取消，以維持連續預約。', 'warning');
-          return;
-        }
+        selectedSlots.splice(idx, 1);
       } else {
-        selectedSlots.push({ dateStr, hour });
-        selectedSlots.sort((a, b) => slotToEpochHour(a.dateStr, a.hour) - slotToEpochHour(b.dateStr, b.hour));
+        selectedSlots.push({ dateStr, hour, isWeekend });
       }
-      renderTimetable();
-      updateBookingSummary();
+      renderSchedule();
+      validateBookingForm();
     }
 
     function clearSelection() {
       selectedSlots = [];
-      renderTimetable();
-      updateBookingSummary();
+      renderSchedule();
+      validateBookingForm();
     }
 
-    function updateBookingSummary() {
-      const { start, end } = formatSlotRange(selectedSlots);
-      document.getElementById('summary-start').textContent = start;
-      document.getElementById('summary-end').textContent = end;
-      document.getElementById('summary-hours').textContent = `${selectedSlots.length} 小時`;
-      updateCostAndValidation();
-    }
+    function validateBookingForm() {
+      const estHours = parseFloat(document.getElementById('estHoursInput').value) || 0;
+      const estWeight = parseFloat(document.getElementById('estWeightInput').value) || 0;
+      const estCost = Math.ceil(estWeight) * 2;
+      document.getElementById('estCostText').textContent = `預估線材費：NT$${estCost}（${Math.ceil(estWeight)}g × NT$2）`;
 
-    function updateCostAndValidation() {
-      const weightVal = parseFloat(document.getElementById('input-weight').value) || 0;
-      const estTimeVal = parseFloat(document.getElementById('input-est-time').value) || 0;
-      const roundedWeight = weightVal > 0 ? Math.ceil(weightVal) : 0;
-      const totalFee = roundedWeight * 2;
+      const summaryEl = document.getElementById('selectedSummary');
+      const msgEl = document.getElementById('validationMsg');
+      const btn = document.getElementById('submitBookingBtn');
+      const holidayBox = document.getElementById('holidayUploadBox');
+      const holidayFileInput = document.getElementById('holidayFileInput');
+      const holidayFileName = document.getElementById('holidayFileName');
 
-      document.getElementById('calc-rounded-weight').textContent = `${roundedWeight} g`;
-      document.getElementById('calc-total-fee').textContent = `NT$${totalFee}`;
+      const hasHoliday = selectedSlots.some(s => s.isWeekend);
+      if (hasHoliday) holidayBox.classList.remove('hidden');
+      else holidayBox.classList.add('hidden');
 
-      const errors = [];
-      const bookedHours = selectedSlots.length;
-
-      if (bookedHours > 24) {
-        errors.push('單次預約不可超過 24 小時上限。');
-      }
-      if (bookedHours > 0 && estTimeVal > 0) {
-        const maxAllowed = estTimeVal + 1;
-        if (bookedHours > maxAllowed) {
-          errors.push(`預約時數 (${bookedHours} 小時) 超過「切片預估時間 (${estTimeVal} hr) + 1 小時緩衝 = ${maxAllowed} 小時」上限！請減少選取時段或確認切片時間。`);
-        }
-      }
-
-      const errorBox = document.getElementById('validation-error-box');
-      if (errors.length > 0) {
-        errorBox.innerHTML = errors.map(e => `<div>⚠️ ${e}</div>`).join('');
-        errorBox.classList.remove('hidden');
+      if (holidayFileInput.files.length > 0) {
+        holidayFileName.textContent = `已附加檔案：${holidayFileInput.files[0].name}`;
+        holidayFileName.classList.remove('hidden');
       } else {
-        errorBox.classList.add('hidden');
+        holidayFileName.classList.add('hidden');
       }
 
-      const agreed = document.getElementById('input-agree').checked;
-      const canSubmit = bookedHours > 0 && weightVal > 0 && estTimeVal > 0 && errors.length === 0 && agreed;
-      document.getElementById('submit-booking-btn').disabled = !canSubmit;
-    }
-
-    document.getElementById('input-agree').addEventListener('change', updateCostAndValidation);
-
-    function submitBooking(e) {
-      e.preventDefault();
-      if (selectedSlots.length === 0) return;
-
-      const user = document.getElementById('input-user').value.trim();
-      const lab = document.getElementById('input-lab').value.trim();
-      const material = document.getElementById('input-material').value;
-      const estWeight = parseFloat(document.getElementById('input-weight').value);
-      const estTime = parseFloat(document.getElementById('input-est-time').value);
-      const rounded = Math.ceil(estWeight);
-      const fee = rounded * 2;
-      const hasWeekend = selectedSlots.some(s => isWeekend(s.dateStr));
-
-      const newBooking = {
-        id: `BK-${bookingCounter++}`,
-        machine: selectedMachine,
-        user,
-        lab,
-        material,
-        slots: [...selectedSlots],
-        estWeight,
-        estTime,
-        actualWeight: null,
-        fee,
-        status: 'confirmed',
-        checkInPhoto: null,
-        checkInTime: null,
-        checkInSimulated: false,
-        scalePhoto: null,
-        scaleTime: null,
-        scaleSimulated: false,
-        cleanBedPhoto: null,
-        cleanBedTime: null,
-        cleanBedSimulated: false,
-        isWeekend: hasWeekend
-      };
-
-      bookings.unshift(newBooking);
-      selectedSlots = [];
-      document.getElementById('input-agree').checked = false;
-      renderTimetable();
-      updateBookingSummary();
-
-      showToast(
-        `預約成功！編號 ${newBooking.id}（${newBooking.machine}），預估線材費 NT$${fee}` +
-        (hasWeekend ? '。提醒：請於週五 17:00 前補交系主任核准紙本單。' : ''),
-        hasWeekend ? 'warning' : 'success'
-      );
-    }
-
-    // =========================================================================
-    // 3.5 Camera Capture & Watermark Helpers (Anti-spoof Check-in / Check-out)
-    // =========================================================================
-    function getFormattedTimestamp() {
-      const now = new Date();
-      const pad = n => String(n).padStart(2, '0');
-      return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
-    }
-
-    function stopCameraStream() {
-      if (cameraSession.stream) {
-        cameraSession.stream.getTracks().forEach(track => track.stop());
-        cameraSession.stream = null;
-      }
-      if (cameraSession.clockTimer) {
-        clearInterval(cameraSession.clockTimer);
-        cameraSession.clockTimer = null;
-      }
-    }
-
-    async function startCameraStream(facingMode) {
-      const video = document.getElementById('camera-video');
-      const fallbackMsg = document.getElementById('camera-fallback-msg');
-      const errorText = document.getElementById('camera-error-text');
-      const snapBtn = document.getElementById('camera-snap-btn');
-
-      stopCameraStream();
-
-      cameraSession.clockTimer = setInterval(() => {
-        document.getElementById('camera-live-stamp').textContent = `LIVE ${getFormattedTimestamp()}`;
-      }, 500);
-      document.getElementById('camera-live-stamp').textContent = `LIVE ${getFormattedTimestamp()}`;
-
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        video.classList.add('hidden');
-        fallbackMsg.classList.remove('hidden');
-        snapBtn.disabled = true;
-        errorText.textContent = '此環境不支援 getUserMedia 即時相機';
+      if (selectedSlots.length === 0) {
+        summaryEl.textContent = '尚未選取';
+        msgEl.textContent = '';
+        btn.disabled = true;
+        btn.className = 'mt-4 px-6 py-2.5 rounded-xl text-sm font-bold text-white bg-slate-400 cursor-not-allowed';
         return;
       }
 
+      const sorted = [...selectedSlots].sort((a, b) => toAbsoluteHour(a.dateStr, a.hour) - toAbsoluteHour(b.dateStr, b.hour));
+      const first = sorted[0];
+      const last = sorted[sorted.length - 1];
+      summaryEl.textContent = `${first.dateStr} ${String(first.hour).padStart(2, '0')}:00 ～ ${last.dateStr} ${String(last.hour + 1).padStart(2, '0')}:00（共 ${sorted.length} 小時）`;
+
+      // 連續性檢查
+      for (let i = 1; i < sorted.length; i++) {
+        if (toAbsoluteHour(sorted[i].dateStr, sorted[i].hour) !== toAbsoluteHour(sorted[i - 1].dateStr, sorted[i - 1].hour) + 1) {
+          msgEl.textContent = '請選取連續的時段，不可跳格。';
+          btn.disabled = true;
+          btn.className = 'mt-4 px-6 py-2.5 rounded-xl text-sm font-bold text-white bg-slate-400 cursor-not-allowed';
+          return;
+        }
+      }
+
+      // 起印時間必須在 09:00-17:00
+      if (first.hour < 9 || first.hour >= 17) {
+        msgEl.textContent = '起印時間必須位於 09:00～17:00 開放時段內，不可從晚間單獨起印。';
+        btn.disabled = true;
+        btn.className = 'mt-4 px-6 py-2.5 rounded-xl text-sm font-bold text-white bg-slate-400 cursor-not-allowed';
+        return;
+      }
+
+      // 時數上限 24 小時與切片緩衝防呆
+      const maxAllowed = Math.min(24, Math.ceil(estHours + 1));
+      if (sorted.length > maxAllowed) {
+        msgEl.textContent = `選取時數（${sorted.length}h）超過「切片預估時間 + 1 小時緩衝」上限（${maxAllowed}h）。`;
+        btn.disabled = true;
+        btn.className = 'mt-4 px-6 py-2.5 rounded-xl text-sm font-bold text-white bg-slate-400 cursor-not-allowed';
+        return;
+      }
+
+      // 假日必傳申請書
+      if (hasHoliday && holidayFileInput.files.length === 0) {
+        msgEl.textContent = '選取假日時段須同時上傳「假日使用申請書」才能送出預約。';
+        btn.disabled = true;
+        btn.className = 'mt-4 px-6 py-2.5 rounded-xl text-sm font-bold text-white bg-slate-400 cursor-not-allowed';
+        return;
+      }
+
+      msgEl.textContent = '';
+      btn.disabled = false;
+      btn.className = 'mt-4 px-6 py-2.5 rounded-xl text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 cursor-pointer';
+    }
+
+    function submitBooking() {
+      const applicant = document.getElementById('applicantInput').value.trim() || '未填寫姓名';
+      const estHours = parseFloat(document.getElementById('estHoursInput').value) || 0;
+      const estWeight = parseFloat(document.getElementById('estWeightInput').value) || 0;
+      const holidayFile = document.getElementById('holidayFileInput').files[0];
+
+      const id = 'BK-' + Date.now().toString().slice(-6);
+      bookings.unshift({
+        id,
+        machine: currentMachine,
+        applicant,
+        estHours,
+        estWeight,
+        slots: [...selectedSlots].sort((a, b) => toAbsoluteHour(a.dateStr, a.hour) - toAbsoluteHour(b.dateStr, b.hour)),
+        holidayFileName: holidayFile ? holidayFile.name : null,
+        status: 'active',
+        actualWeight: null,
+        finalCost: null,
+        hardwareFaultFree: false,
+        scalePhoto: null,
+        bedPhoto: null
+      });
+
+      selectedSlots = [];
+      document.getElementById('holidayFileInput').value = '';
+      renderSchedule();
+      validateBookingForm();
+      renderMyBookings();
+      renderAdminBookings();
+      switchTab('my');
+    }
+
+    function switchTab(tab) {
+      ['booking', 'my', 'admin'].forEach(t => {
+        document.getElementById(`panel-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`tab-${t}`);
+        btn.className = t === tab
+          ? 'tab-btn px-4 py-2 rounded-lg text-sm font-semibold bg-blue-600 text-white'
+          : 'tab-btn px-4 py-2 rounded-lg text-sm font-semibold bg-slate-700 text-slate-200 hover:bg-slate-600';
+      });
+    }
+
+    function renderMyBookings() {
+      const box = document.getElementById('myBookingsContainer');
+      if (bookings.length === 0) {
+        box.innerHTML = '<div class="text-center text-sm text-slate-500 py-10">目前尚無任何預約紀錄</div>';
+        return;
+      }
+
+      box.innerHTML = bookings.map(b => {
+        const first = b.slots[0];
+        const last = b.slots[b.slots.length - 1];
+        const t = tempPhotos[b.id] || {};
+        return `
+          <div class="border border-slate-200 rounded-xl p-4 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div>
+                <span class="font-bold text-slate-900">${b.id} ｜ ${b.machine}</span>
+                <span class="ml-2 text-xs px-2 py-0.5 rounded-full ${b.status === 'done' ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800'}">
+                  ${b.status === 'done' ? '已簽退結案' : '進行中／待簽退'}
+                </span>
+                <div class="text-xs text-slate-600 mt-1">
+                  申請人：${b.applicant} ｜ 時段：${first.dateStr} ${String(first.hour).padStart(2,'0')}:00 ～ ${last.dateStr} ${String(last.hour+1).padStart(2,'0')}:00（${b.slots.length}h）
+                  ${b.holidayFileName ? `<br /><span class="text-amber-700 font-semibold">假日申請書：${b.holidayFileName}</span>` : ''}
+                </div>
+              </div>
+            </div>
+
+            ${b.status !== 'done' ? `
+              <div class="bg-slate-50 rounded-lg p-3 space-y-3 border border-slate-200">
+                <div class="text-xs font-bold text-slate-800">步驟 2：簽退秤重與清台（強制開啟相機拍照）</div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-start">
+                  <div>
+                    <label class="block text-xs text-slate-600 mb-1">電子秤實測重量 (g)</label>
+                    <input id="weight-${b.id}" type="number" step="0.1" placeholder="例如：26.2" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm bg-white" />
+                  </div>
+                  <div>
+                    <label class="block text-xs text-slate-600 mb-1">電子秤讀數照片</label>
+                    <button onclick="openCameraModal('${b.id}', 'scale')" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white text-xs font-semibold hover:bg-slate-700">開啟相機拍照</button>
+                    ${t.scale ? `<img src="${t.scale}" class="mt-2 h-20 rounded border border-slate-300" />` : '<div class="text-[11px] text-rose-600 mt-1">尚未拍攝</div>'}
+                  </div>
+                  <div>
+                    <label class="block text-xs text-slate-600 mb-1">清潔後床面照片</label>
+                    <button onclick="openCameraModal('${b.id}', 'bed')" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white text-xs font-semibold hover:bg-slate-700">開啟相機拍照</button>
+                    ${t.bed ? `<img src="${t.bed}" class="mt-2 h-20 rounded border border-slate-300" />` : '<div class="text-[11px] text-rose-600 mt-1">尚未拍攝</div>'}
+                  </div>
+                </div>
+                <button onclick="completeCheckout('${b.id}')" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700">
+                  送出簽退並結算費用（NT$2/g 無條件進位）
+                </button>
+              </div>
+            ` : `
+              <div class="text-xs text-slate-700 bg-emerald-50 border border-emerald-200 rounded-lg p-3">
+                實測重量：<strong>${b.actualWeight}g</strong>（進位 <strong>${Math.ceil(b.actualWeight)}g</strong>）｜
+                結算金額：<strong>${b.hardwareFaultFree ? 'NT$0（硬體故障減免）' : `NT$${b.finalCost}`}</strong>
+                <div class="flex gap-3 mt-2">
+                  ${b.scalePhoto ? `<img src="${b.scalePhoto}" class="h-20 rounded border" />` : ''}
+                  ${b.bedPhoto ? `<img src="${b.bedPhoto}" class="h-20 rounded border" />` : ''}
+                </div>
+              </div>
+            `}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function completeCheckout(id) {
+      const b = bookings.find(x => x.id === id);
+      const t = tempPhotos[id] || {};
+      const w = parseFloat(document.getElementById(`weight-${id}`).value);
+      if (isNaN(w) || w <= 0) {
+        alert('請輸入正確的電子秤實測重量！');
+        return;
+      }
+      if (!t.scale || !t.bed) {
+        alert('請先完成「電子秤讀數照片」與「清潔後床面照片」兩張相機拍攝！');
+        return;
+      }
+      b.actualWeight = w;
+      b.finalCost = Math.ceil(w) * 2;
+      b.scalePhoto = t.scale;
+      b.bedPhoto = t.bed;
+      b.status = 'done';
+      renderMyBookings();
+      renderAdminBookings();
+    }
+
+    function renderAdminBookings() {
+      const box = document.getElementById('adminBookingsContainer');
+      if (bookings.length === 0) {
+        box.innerHTML = '<div class="text-center text-sm text-slate-500 py-10">目前尚無任何系統資料</div>';
+        return;
+      }
+      box.innerHTML = bookings.map(b => `
+        <div class="border border-slate-200 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
+          <div>
+            <strong>${b.id}</strong> ｜ ${b.machine} ｜ ${b.applicant} ｜ 狀態：${b.status === 'done' ? '已結案' : '進行中'}
+            ${b.holidayFileName ? `<span class="ml-2 text-amber-700 font-semibold">[假日附件：${b.holidayFileName}]</span>` : ''}
+            ${b.status === 'done' ? `<div class="mt-1">實測 ${b.actualWeight}g ｜ 應收：${b.hardwareFaultFree ? 'NT$0（故障減免）' : `NT$${b.finalCost}`}</div>` : ''}
+          </div>
+          ${b.status === 'done' ? `
+            <button onclick="toggleFaultFree('${b.id}')" class="px-3 py-1.5 rounded-lg font-bold ${b.hardwareFaultFree ? 'bg-slate-200 text-slate-700' : 'bg-amber-500 text-white'}">
+              ${b.hardwareFaultFree ? '取消硬體故障減免' : '標記硬體故障免收費'}
+            </button>
+          ` : ''}
+        </div>
+      `).join('');
+    }
+
+    function toggleFaultFree(id) {
+      const b = bookings.find(x => x.id === id);
+      b.hardwareFaultFree = !b.hardwareFaultFree;
+      renderMyBookings();
+      renderAdminBookings();
+    }
+
+    // 相機功能（含浮水印與 fallback）
+    async function openCameraModal(bookingId, field) {
+      activeCameraBookingId = bookingId;
+      activeCameraField = field;
+      capturedDataUrl = null;
+      document.getElementById('cameraModalTitle').textContent = field === 'scale' ? '拍攝：電子秤讀數照片' : '拍攝：清潔後床面照片';
+      document.getElementById('cameraModal').classList.remove('hidden');
+      document.getElementById('cameraPreviewImg').classList.add('hidden');
+      document.getElementById('retakeBtn').classList.add('hidden');
+      document.getElementById('confirmPhotoBtn').classList.add('hidden');
+      await startCameraStream();
+    }
+
+    async function startCameraStream() {
+      stopCameraStream();
+      const video = document.getElementById('cameraVideo');
+      const fallback = document.getElementById('cameraFallbackMsg');
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: facingMode } },
-          audio: false
-        });
-        cameraSession.stream = stream;
-        cameraSession.facingMode = facingMode;
-        video.srcObject = stream;
+        mediaStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: currentFacing }, audio: false });
+        video.srcObject = mediaStream;
         video.classList.remove('hidden');
-        fallbackMsg.classList.add('hidden');
-        snapBtn.disabled = false;
+        fallback.classList.add('hidden');
+        document.getElementById('shutterBtn').classList.remove('hidden');
+        document.getElementById('switchCamBtn').classList.remove('hidden');
       } catch (err) {
         video.classList.add('hidden');
-        fallbackMsg.classList.remove('hidden');
-        snapBtn.disabled = true;
-        if (err && err.name === 'NotAllowedError') {
-          errorText.textContent = '相機權限已被拒絕，請改用原生相機或模擬拍攝測試';
-        } else if (err && err.name === 'NotFoundError') {
-          errorText.textContent = '找不到可用鏡頭，請改用原生相機或模擬拍攝測試';
-        } else {
-          errorText.textContent = `無法開啟相機（${err && err.name ? err.name : '環境限制'}）`;
-        }
+        fallback.classList.remove('hidden');
+        document.getElementById('shutterBtn').classList.add('hidden');
+        document.getElementById('switchCamBtn').classList.add('hidden');
       }
     }
 
-    function openCameraModal(bookingId, field, label) {
-      cameraSession.bookingId = bookingId;
-      cameraSession.field = field;
-      cameraSession.label = label;
-      cameraSession.capturedDataUrl = null;
-      cameraSession.capturedTimestamp = null;
-      cameraSession.isSimulated = false;
-
-      document.getElementById('camera-modal-title').textContent = `開啟相機拍照 — ${label}`;
-      document.getElementById('camera-modal-subtitle').textContent = `預約編號：${bookingId}｜自動寫入時間戳記浮水印`;
-      document.getElementById('camera-captured-preview').classList.add('hidden');
-      document.getElementById('camera-retake-btn').classList.add('hidden');
-      document.getElementById('camera-snap-btn').classList.remove('hidden');
-      document.getElementById('camera-confirm-btn').disabled = true;
-      document.getElementById('camera-native-input').value = '';
-
-      document.getElementById('camera-modal').classList.remove('hidden');
-      startCameraStream(cameraSession.facingMode);
+    function stopCameraStream() {
+      if (mediaStream) {
+        mediaStream.getTracks().forEach(t => t.stop());
+        mediaStream = null;
+      }
     }
 
     function closeCameraModal() {
       stopCameraStream();
-      document.getElementById('camera-modal').classList.add('hidden');
+      document.getElementById('cameraModal').classList.add('hidden');
     }
 
     async function switchCameraFacing() {
-      const nextMode = cameraSession.facingMode === 'environment' ? 'user' : 'environment';
-      cameraSession.capturedDataUrl = null;
-      document.getElementById('camera-captured-preview').classList.add('hidden');
-      document.getElementById('camera-retake-btn').classList.add('hidden');
-      document.getElementById('camera-snap-btn').classList.remove('hidden');
-      document.getElementById('camera-confirm-btn').disabled = true;
-      await startCameraStream(nextMode);
+      currentFacing = currentFacing === 'environment' ? 'user' : 'environment';
+      await startCameraStream();
     }
 
-    function drawStampedImageToDataUrl(sourceEl, sourceWidth, sourceHeight, timestamp, isSimulated) {
-      const canvas = document.getElementById('camera-canvas');
-      const maxW = 960;
-      const scale = sourceWidth > maxW ? maxW / sourceWidth : 1;
-      canvas.width = Math.max(640, Math.round(sourceWidth * scale));
-      canvas.height = Math.max(360, Math.round(sourceHeight * scale));
-
+    function applyWatermark(canvas, label) {
       const ctx = canvas.getContext('2d');
-      ctx.drawImage(sourceEl, 0, 0, canvas.width, canvas.height);
-
-      // Stamp bar at bottom
-      const barH = 44;
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
-      ctx.fillRect(0, canvas.height - barH, canvas.width, barH);
-
-      ctx.fillStyle = isSimulated ? '#fde047' : '#6ee7b7';
-      ctx.font = 'bold 15px monospace';
-      const stampText = `${timestamp} | ${cameraSession.bookingId} | ${cameraSession.label}${isSimulated ? ' [模擬測試]' : ''}`;
-      ctx.fillText(stampText, 14, canvas.height - 16);
-
-      return canvas.toDataURL('image/jpeg', 0.85);
+      const ts = new Date().toLocaleString('zh-TW');
+      const text = `${label} ｜ ${ts}`;
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+      ctx.fillRect(0, canvas.height - 34, canvas.width, 34);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 14px sans-serif';
+      ctx.fillText(text, 10, canvas.height - 12);
     }
 
-    function captureCameraPhoto() {
-      const video = document.getElementById('camera-video');
-      if (!video.videoWidth || !video.videoHeight) {
-        showToast('相機尚未就緒，請稍候或使用下方備援拍攝。', 'warning');
-        return;
-      }
-      const ts = getFormattedTimestamp();
-      const dataUrl = drawStampedImageToDataUrl(video, video.videoWidth, video.videoHeight, ts, false);
-
-      cameraSession.capturedDataUrl = dataUrl;
-      cameraSession.capturedTimestamp = ts;
-      cameraSession.isSimulated = false;
-
-      showCapturedInModal(dataUrl);
+    function showCapturedPreview(dataUrl) {
+      capturedDataUrl = dataUrl;
+      const img = document.getElementById('cameraPreviewImg');
+      img.src = dataUrl;
+      img.classList.remove('hidden');
+      document.getElementById('cameraVideo').classList.add('hidden');
+      document.getElementById('cameraFallbackMsg').classList.add('hidden');
+      document.getElementById('shutterBtn').classList.add('hidden');
+      document.getElementById('switchCamBtn').classList.add('hidden');
+      document.getElementById('retakeBtn').classList.remove('hidden');
+      document.getElementById('confirmPhotoBtn').classList.remove('hidden');
     }
 
-    function retakeCameraPhoto() {
-      cameraSession.capturedDataUrl = null;
-      cameraSession.capturedTimestamp = null;
-      cameraSession.isSimulated = false;
-      document.getElementById('camera-captured-preview').classList.add('hidden');
-      document.getElementById('camera-retake-btn').classList.add('hidden');
-      document.getElementById('camera-snap-btn').classList.remove('hidden');
-      document.getElementById('camera-confirm-btn').disabled = true;
-      startCameraStream(cameraSession.facingMode);
+    function captureFromVideo() {
+      const video = document.getElementById('cameraVideo');
+      const canvas = document.getElementById('cameraCanvas');
+      canvas.width = video.videoWidth || 640;
+      canvas.height = video.videoHeight || 480;
+      canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+      applyWatermark(canvas, activeCameraField === 'scale' ? '電子秤實拍' : '床面實拍');
+      showCapturedPreview(canvas.toDataURL('image/jpeg', 0.85));
     }
 
-    function handleNativeCameraCapture(event) {
-      const file = event.target.files && event.target.files[0];
+    function handleNativeCamera(e) {
+      const file = e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = function(e) {
+      reader.onload = ev => {
         const img = new Image();
-        img.onload = function() {
-          const ts = getFormattedTimestamp();
-          const dataUrl = drawStampedImageToDataUrl(img, img.naturalWidth || 800, img.naturalHeight || 600, ts, false);
-          cameraSession.capturedDataUrl = dataUrl;
-          cameraSession.capturedTimestamp = ts;
-          cameraSession.isSimulated = false;
-          showCapturedInModal(dataUrl);
+        img.onload = () => {
+          const canvas = document.getElementById('cameraCanvas');
+          canvas.width = 640;
+          canvas.height = 480;
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          applyWatermark(canvas, activeCameraField === 'scale' ? '電子秤實拍' : '床面實拍');
+          showCapturedPreview(canvas.toDataURL('image/jpeg', 0.85));
         };
-        img.src = e.target.result;
+        img.src = ev.target.result;
       };
       reader.readAsDataURL(file);
     }
 
-    function captureSimulatedShot() {
-      const canvas = document.getElementById('camera-canvas');
-      canvas.width = 800;
-      canvas.height = 450;
+    function simulateCameraShot() {
+      const canvas = document.getElementById('cameraCanvas');
+      canvas.width = 640;
+      canvas.height = 480;
       const ctx = canvas.getContext('2d');
-      const ts = getFormattedTimestamp();
-      const b = bookings.find(x => x.id === cameraSession.bookingId);
-      const weightText = b ? `${(parseFloat(document.getElementById(`actual-weight-${b.id}`)?.value) || b.estWeight).toFixed(1)} g` : '26.2 g';
-
-      // Background gradient
-      const grad = ctx.createLinearGradient(0, 0, 800, 450);
-      grad.addColorStop(0, '#0f172a');
-      grad.addColorStop(1, '#1e293b');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 800, 450);
-
-      // Visual mock of scale or bed
-      if (cameraSession.field === 'scalePhoto') {
-        ctx.fillStyle = '#064e3b';
-        ctx.fillRect(190, 95, 420, 210);
-        ctx.strokeStyle = '#34d399';
-        ctx.lineWidth = 4;
-        ctx.strokeRect(190, 95, 420, 210);
-        ctx.fillStyle = '#a7f3d0';
-        ctx.font = 'bold 24px sans-serif';
-        ctx.fillText('電子秤讀數（模擬測試）', 255, 145);
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 64px monospace';
-        ctx.fillText(weightText, 275, 240);
-      } else {
-        ctx.strokeStyle = '#64748b';
-        ctx.lineWidth = 3;
-        ctx.strokeRect(140, 75, 520, 250);
-        ctx.fillStyle = '#cbd5e1';
-        ctx.font = 'bold 28px sans-serif';
-        ctx.fillText('清潔後列印床面（模擬測試）', 220, 195);
-        ctx.font = '18px sans-serif';
-        ctx.fillStyle = '#94a3b8';
-        ctx.fillText('無殘料 / 平台已清潔 / 熱床降溫中', 245, 238);
-      }
-
-      // Timestamp watermark bar
-      ctx.fillStyle = 'rgba(245, 158, 11, 0.9)';
-      ctx.fillRect(0, 404, 800, 46);
-      ctx.fillStyle = '#0f172a';
-      ctx.font = 'bold 16px monospace';
-      ctx.fillText(`${ts} | ${cameraSession.bookingId} | ${cameraSession.label} [模擬相機拍攝 - 僅供測試]`, 16, 433);
-
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
-      cameraSession.capturedDataUrl = dataUrl;
-      cameraSession.capturedTimestamp = ts;
-      cameraSession.isSimulated = true;
-      showCapturedInModal(dataUrl);
+      ctx.fillStyle = activeCameraField === 'scale' ? '#1e293b' : '#0f172a';
+      ctx.fillRect(0, 0, 640, 480);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = 'bold 26px sans-serif';
+      ctx.fillText(activeCameraField === 'scale' ? '模擬相機：電子秤讀數' : '模擬相機：清潔後床面', 140, 220);
+      ctx.font = '16px sans-serif';
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillText('（僅供測試）', 260, 260);
+      applyWatermark(canvas, '模擬相機測試');
+      showCapturedPreview(canvas.toDataURL('image/jpeg', 0.85));
     }
 
-    function showCapturedInModal(dataUrl) {
-      stopCameraStream();
-      document.getElementById('camera-video').classList.add('hidden');
-      document.getElementById('camera-fallback-msg').classList.add('hidden');
-      const preview = document.getElementById('camera-captured-preview');
-      preview.src = dataUrl;
-      preview.classList.remove('hidden');
-      document.getElementById('camera-snap-btn').classList.add('hidden');
-      document.getElementById('camera-retake-btn').classList.remove('hidden');
-      document.getElementById('camera-confirm-btn').disabled = false;
+    function retakePhoto() {
+      capturedDataUrl = null;
+      document.getElementById('cameraPreviewImg').classList.add('hidden');
+      document.getElementById('retakeBtn').classList.add('hidden');
+      document.getElementById('confirmPhotoBtn').classList.add('hidden');
+      startCameraStream();
     }
 
-    function confirmCameraPhoto() {
-      if (!cameraSession.capturedDataUrl) return;
-      const b = bookings.find(x => x.id === cameraSession.bookingId);
-      if (!b) return;
-
-      const field = cameraSession.field;
-      b[field] = cameraSession.capturedDataUrl;
-      if (field === 'checkInPhoto') {
-        b.checkInTime = cameraSession.capturedTimestamp;
-        b.checkInSimulated = cameraSession.isSimulated;
-      } else if (field === 'scalePhoto') {
-        b.scaleTime = cameraSession.capturedTimestamp;
-        b.scaleSimulated = cameraSession.isSimulated;
-      } else if (field === 'cleanBedPhoto') {
-        b.cleanBedTime = cameraSession.capturedTimestamp;
-        b.cleanBedSimulated = cameraSession.isSimulated;
-      }
-
-      const label = cameraSession.label;
-      const isSim = cameraSession.isSimulated;
+    function confirmCapturedPhoto() {
+      if (!capturedDataUrl) return;
+      if (!tempPhotos[activeCameraBookingId]) tempPhotos[activeCameraBookingId] = {};
+      tempPhotos[activeCameraBookingId][activeCameraField] = capturedDataUrl;
       closeCameraModal();
-      showToast(`已儲存「${label}」拍照紀錄${isSim ? '（模擬測試）' : ''}。`, isSim ? 'warning' : 'success');
       renderMyBookings();
     }
 
-    function clearBookingPhoto(bookingId, field) {
-      const b = bookings.find(x => x.id === bookingId);
-      if (!b) return;
-      b[field] = null;
-      if (field === 'checkInPhoto') { b.checkInTime = null; b.checkInSimulated = false; }
-      if (field === 'scalePhoto') { b.scaleTime = null; b.scaleSimulated = false; }
-      if (field === 'cleanBedPhoto') { b.cleanBedTime = null; b.cleanBedSimulated = false; }
-      renderMyBookings();
-    }
-
-    // =========================================================================
-    // 4. Tab 2: My Bookings & Check-in / Check-out Simulation
-    // =========================================================================
-    function renderMyBookings() {
-      const container = document.getElementById('my-bookings-list');
-      const myList = bookings.filter(b => b.user === '嚴正凱');
-
-      if (myList.length === 0) {
-        container.innerHTML = `<div class="text-center py-10 text-slate-400 text-sm">目前尚無預約紀錄，請前往「課表式預約」建立。</div>`;
-        return;
-      }
-
-      container.innerHTML = myList.map(b => {
-        const range = formatSlotRange(b.slots);
-        const statusBadges = {
-          confirmed: '<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-100 text-indigo-800">待簽到</span>',
-          checked_in: '<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">使用中／待簽退</span>',
-          completed: '<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">已簽退結案</span>',
-          waived: '<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-200 text-slate-700">硬體故障減免 (NT$0)</span>'
-        };
-
-        const hasScalePhoto = Boolean(b.scalePhoto);
-        const hasCleanBedPhoto = Boolean(b.cleanBedPhoto);
-        const missingPhotos = [];
-        if (!hasScalePhoto) missingPhotos.push('電子秤讀數照片');
-        if (!hasCleanBedPhoto) missingPhotos.push('清潔後床面照片');
-        const canCheckOut = hasScalePhoto && hasCleanBedPhoto;
-
-        return `
-          <div class="border border-slate-200 rounded-2xl p-4 bg-slate-50/60 space-y-4">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
-              <div>
-                <div class="flex items-center gap-2">
-                  <span class="font-bold text-slate-900">${b.id}</span>
-                  <span class="px-2 py-0.5 rounded bg-slate-200 text-slate-800 text-xs font-semibold">${b.machine}</span>
-                  ${statusBadges[b.status] || ''}
-                </div>
-                <p class="text-xs text-slate-600 mt-1">時段：${range.start} ～ ${range.end}（共 ${b.slots.length} 小時）｜ 線材：${b.material}</p>
-              </div>
-              <div class="text-right">
-                <p class="text-xs text-slate-500">${b.actualWeight !== null ? '實測計費' : '預估線材費'}</p>
-                <p class="text-lg font-extrabold text-emerald-700">NT$${b.fee}</p>
-              </div>
-            </div>
-
-            ${b.status === 'confirmed' ? `
-              <div class="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
-                <h4 class="text-sm font-bold text-slate-800">步驟 1：簽到檢查（開啟相機拍攝機台初始狀態）</h4>
-                <div class="flex flex-col sm:flex-row sm:items-center gap-3">
-                  <button type="button" onclick="openCameraModal('${b.id}', 'checkInPhoto', '機台初始狀態')" class="px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">
-                    開啟相機拍照（初始狀態）
-                  </button>
-                  <button type="button" onclick="doCheckIn('${b.id}')" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shrink-0">
-                    確認簽到並開始列印
-                  </button>
-                </div>
-                ${b.checkInPhoto ? `
-                  <div class="flex items-center gap-3">
-                    <img src="${b.checkInPhoto}" class="h-24 rounded-lg border border-slate-200 object-cover" alt="簽到照片預覽" />
-                    <div class="text-xs text-slate-600 space-y-1">
-                      <div>時間戳記：<strong>${b.checkInTime || '--'}</strong> ${b.checkInSimulated ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold">模擬測試</span>' : ''}</div>
-                      <button type="button" onclick="openCameraModal('${b.id}', 'checkInPhoto', '機台初始狀態')" class="text-indigo-600 hover:underline font-semibold">重拍</button>
-                    </div>
-                  </div>
-                ` : ''}
-              </div>
-            ` : ''}
-
-            ${b.status === 'checked_in' ? `
-              <div class="bg-white border border-slate-200 rounded-xl p-4 space-y-4">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                  <h4 class="text-sm font-bold text-slate-800">步驟 2：簽退秤重與清台（現場相機拍攝電子秤讀數與清潔後床面照片）</h4>
-                  <span class="text-[11px] text-slate-500">已停用檔案上傳，強制現場拍照防灌水</span>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <!-- Weight Input -->
-                  <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">電子秤實測重量 (g)</label>
-                    <input id="actual-weight-${b.id}" type="number" step="0.1" min="0.1" value="${b.estWeight}" oninput="updateCheckoutPreview('${b.id}')" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-                    <p id="checkout-calc-${b.id}" class="text-[11px] text-emerald-700 font-semibold mt-1">
-                      進位 ${Math.ceil(b.estWeight)} g → 應繳 NT$${Math.ceil(b.estWeight) * 2}
-                    </p>
-                  </div>
-
-                  <!-- Camera 1: Scale Photo -->
-                  <div class="border border-slate-200 rounded-xl p-3 bg-slate-50 space-y-2">
-                    <div class="flex items-center justify-between">
-                      <span class="text-xs font-bold text-slate-800">電子秤讀數照片</span>
-                      ${hasScalePhoto ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">已拍攝</span>' : '<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 font-bold">未拍攝</span>'}
-                    </div>
-                    ${hasScalePhoto ? `
-                      <img src="${b.scalePhoto}" class="w-full h-24 rounded-lg border border-slate-200 object-cover" alt="電子秤讀數照片" />
-                      <div class="text-[11px] text-slate-600 font-mono truncate">${b.scaleTime || ''} ${b.scaleSimulated ? '(模擬測試)' : ''}</div>
-                      <div class="flex gap-2">
-                        <button type="button" onclick="openCameraModal('${b.id}', 'scalePhoto', '電子秤讀數')" class="flex-1 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold">重拍</button>
-                        <button type="button" onclick="clearBookingPhoto('${b.id}', 'scalePhoto')" class="px-2.5 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold">清除</button>
-                      </div>
-                    ` : `
-                      <button type="button" onclick="openCameraModal('${b.id}', 'scalePhoto', '電子秤讀數')" class="w-full py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">
-                        開啟相機拍照
-                      </button>
-                    `}
-                  </div>
-
-                  <!-- Camera 2: Clean Bed Photo -->
-                  <div class="border border-slate-200 rounded-xl p-3 bg-slate-50 space-y-2">
-                    <div class="flex items-center justify-between">
-                      <span class="text-xs font-bold text-slate-800">清潔後床面照片</span>
-                      ${hasCleanBedPhoto ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">已拍攝</span>' : '<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 font-bold">未拍攝</span>'}
-                    </div>
-                    ${hasCleanBedPhoto ? `
-                      <img src="${b.cleanBedPhoto}" class="w-full h-24 rounded-lg border border-slate-200 object-cover" alt="清潔後床面照片" />
-                      <div class="text-[11px] text-slate-600 font-mono truncate">${b.cleanBedTime || ''} ${b.cleanBedSimulated ? '(模擬測試)' : ''}</div>
-                      <div class="flex gap-2">
-                        <button type="button" onclick="openCameraModal('${b.id}', 'cleanBedPhoto', '清潔後床面')" class="flex-1 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold">重拍</button>
-                        <button type="button" onclick="clearBookingPhoto('${b.id}', 'cleanBedPhoto')" class="px-2.5 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold">清除</button>
-                      </div>
-                    ` : `
-                      <button type="button" onclick="openCameraModal('${b.id}', 'cleanBedPhoto', '清潔後床面')" class="w-full py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">
-                        開啟相機拍照
-                      </button>
-                    `}
-                  </div>
-                </div>
-
-                ${!canCheckOut ? `
-                  <div class="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2 font-medium">
-                    防呆阻擋：尚缺「${missingPhotos.join('、')}」，請完成兩張現場拍照後再送出簽退。
-                  </div>
-                ` : ''}
-
-                <button type="button" ${canCheckOut ? '' : 'disabled'} onclick="doCheckOut('${b.id}')" class="px-4 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-bold transition-colors">
-                  送出簽退並結算費用 (NT$2/g 無條件進位)
-                </button>
-              </div>
-            ` : ''}
-
-            ${b.status === 'completed' ? `
-              <div class="text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl p-3 space-y-2.5">
-                <div>
-                  已完成簽退稽核：實測重量 <strong>${b.actualWeight} g</strong> → 進位計費 <strong>${Math.ceil(b.actualWeight)} g</strong>，應繳線材費 <strong>NT$${b.fee}</strong>。
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                  ${b.scalePhoto ? `
-                    <div class="bg-white p-2 rounded-lg border border-emerald-200">
-                      <img src="${b.scalePhoto}" class="w-full h-28 object-cover rounded" alt="已存電子秤照片" />
-                      <p class="text-[11px] text-slate-600 font-mono mt-1">電子秤：${b.scaleTime || '--'} ${b.scaleSimulated ? '[模擬測試]' : ''}</p>
-                    </div>
-                  ` : ''}
-                  ${b.cleanBedPhoto ? `
-                    <div class="bg-white p-2 rounded-lg border border-emerald-200">
-                      <img src="${b.cleanBedPhoto}" class="w-full h-28 object-cover rounded" alt="已存床面照片" />
-                      <p class="text-[11px] text-slate-600 font-mono mt-1">清潔床面：${b.cleanBedTime || '--'} ${b.cleanBedSimulated ? '[模擬測試]' : ''}</p>
-                    </div>
-                  ` : ''}
-                </div>
-              </div>
-            ` : ''}
-          </div>
-        `;
-      }).join('');
-    }
-
-    function updateCheckoutPreview(bookingId) {
-      const b = bookings.find(x => x.id === bookingId);
-      const input = document.getElementById(`actual-weight-${bookingId}`);
-      const calcEl = document.getElementById(`checkout-calc-${bookingId}`);
-      if (!b || !input || !calcEl) return;
-      const val = parseFloat(input.value);
-      const w = Number.isFinite(val) && val > 0 ? val : b.estWeight;
-      const rounded = Math.ceil(w);
-      calcEl.textContent = `進位 ${rounded} g → 應繳 NT$${rounded * 2}`;
-    }
-
-    function doCheckIn(bookingId) {
-      const b = bookings.find(x => x.id === bookingId);
-      if (!b) return;
-      b.status = 'checked_in';
-      showToast(`${b.id} 簽到完成！請確認首層附著完成後再行離開。`, 'success');
-      renderMyBookings();
-    }
-
-    function doCheckOut(bookingId) {
-      const b = bookings.find(x => x.id === bookingId);
-      if (!b) return;
-      if (!b.scalePhoto || !b.cleanBedPhoto) {
-        showToast('請先完成「電子秤讀數照片」與「清潔後床面照片」兩張現場拍照。', 'error');
-        return;
-      }
-      const input = document.getElementById(`actual-weight-${bookingId}`);
-      const actual = parseFloat(input.value) || b.estWeight;
-      b.actualWeight = actual;
-      b.fee = Math.ceil(actual) * 2;
-      b.status = 'completed';
-      showToast(`${b.id} 簽退完成！實測 ${actual}g → 無條件進位 ${Math.ceil(actual)}g，結算 NT$${b.fee}。`, 'success');
-      renderMyBookings();
-    }
-
-    // =========================================================================
-    // 5. Tab 3: Admin Dashboard
-    // =========================================================================
-    function renderAdminDashboard() {
-      const totalBookings = bookings.length;
-      const totalRevenue = bookings.reduce((sum, b) => sum + (b.status === 'waived' ? 0 : b.fee), 0);
-      const waivedCount = bookings.filter(b => b.status === 'waived').length;
-
-      document.getElementById('admin-total-bookings').textContent = totalBookings;
-      document.getElementById('admin-total-revenue').textContent = `NT$${totalRevenue}`;
-      document.getElementById('admin-waived-count').textContent = waivedCount;
-
-      // Machine summary cards
-      const machineGrid = document.getElementById('admin-machine-grid');
-      machineGrid.innerHTML = MACHINES.map(m => {
-        const count = bookings.filter(b => b.machine === m).length;
-        const active = bookings.some(b => b.machine === m && b.status === 'checked_in');
-        return `
-          <div class="border border-slate-200 rounded-xl p-3 flex items-center justify-between bg-slate-50">
-            <div>
-              <p class="font-bold text-sm text-slate-800">${m}</p>
-              <p class="text-xs text-slate-500">累計預約：${count} 筆</p>
-            </div>
-            <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${active ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">
-              ${active ? '列印中' : '空閒可預約'}
-            </span>
-          </div>
-        `;
-      }).join('');
-
-      // Bookings table
-      const tbody = document.getElementById('admin-bookings-tbody');
-      tbody.innerHTML = bookings.map(b => {
-        const range = formatSlotRange(b.slots);
-        return `
-          <tr class="hover:bg-slate-50 align-top">
-            <td class="px-4 py-3 font-semibold text-slate-900">${b.id}</td>
-            <td class="px-4 py-3 text-xs font-medium">${b.machine}</td>
-            <td class="px-4 py-3">${b.user}<div class="text-[11px] text-slate-500">${b.lab}</div></td>
-            <td class="px-4 py-3 text-xs text-slate-600">${range.start}<br/>～ ${range.end}</td>
-            <td class="px-4 py-3 text-xs">
-              ${b.material}
-              <div class="text-slate-500">${b.actualWeight !== null ? `實測 ${b.actualWeight}g (進位 ${Math.ceil(b.actualWeight)}g)` : `預估 ${b.estWeight}g`}</div>
-              ${(b.scalePhoto || b.cleanBedPhoto) ? `
-                <div class="flex items-center gap-1.5 mt-1.5">
-                  ${b.scalePhoto ? `<img src="${b.scalePhoto}" title="電子秤 ${b.scaleTime || ''}" class="w-10 h-10 rounded border border-slate-200 object-cover" />` : ''}
-                  ${b.cleanBedPhoto ? `<img src="${b.cleanBedPhoto}" title="清潔床面 ${b.cleanBedTime || ''}" class="w-10 h-10 rounded border border-slate-200 object-cover" />` : ''}
-                </div>
-                <div class="text-[10px] text-slate-400 font-mono mt-0.5">
-                  ${b.scaleTime ? `秤:${b.scaleTime}${b.scaleSimulated ? '[模擬]' : ''}` : ''}
-                </div>
-              ` : ''}
-            </td>
-            <td class="px-4 py-3 font-bold ${b.status === 'waived' ? 'line-through text-slate-400' : 'text-emerald-700'}">NT$${b.fee}</td>
-            <td class="px-4 py-3 text-xs">
-              ${b.status === 'waived' ? '<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold">故障減免</span>' :
-                b.status === 'completed' ? '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold">已結案</span>' :
-                b.status === 'checked_in' ? '<span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-semibold">使用中</span>' :
-                '<span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 font-semibold">已預約</span>'}
-            </td>
-            <td class="px-4 py-3 text-right">
-              ${b.status !== 'waived' ? `
-                <button onclick="waiveFee('${b.id}')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-xs font-semibold">
-                  硬體故障減免
-                </button>
-              ` : '<span class="text-xs text-slate-400">已減免</span>'}
-            </td>
-          </tr>
-        `;
-      }).join('');
-    }
-
-    function waiveFee(bookingId) {
-      const b = bookings.find(x => x.id === bookingId);
-      if (!b) return;
-      b.status = 'waived';
-      b.fee = 0;
-      showToast(`已核准 ${b.id} 之硬體故障費用減免（改列 NT$0）。`, 'info');
-      renderAdminDashboard();
-    }
-
-    function openRulesModal() {
-      document.getElementById('rules-modal').classList.remove('hidden');
-    }
-
-    function closeRulesModal() {
-      document.getElementById('rules-modal').classList.add('hidden');
-    }
-
-    // Initialize on load
-    window.onload = function() {
-      renderMachineSelector();
-      renderTimetable();
-      updateBookingSummary();
-    };
+    // 初始化
+    renderMachineButtons();
+    renderSchedule();
+    renderMyBookings();
+    renderAdminBookings();
   </script>
 </body>
 </html>
