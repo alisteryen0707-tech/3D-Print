@@ -35,6 +35,11 @@
       cursor: pointer;
       box-shadow: inset 0 0 0 2px #93c5fd;
     }
+    body{background:linear-gradient(160deg,#eef4fb,#e8eef7 55%,#eef2f9)}
+    .slot-available,.slot-selected,.slot-disabled,.slot-booked{border-radius:8px;transition:all .15s}
+    .slot-available:hover{transform:scale(1.04);box-shadow:0 4px 14px rgba(16,185,129,.4)}
+    .slot-selected{box-shadow:0 4px 14px rgba(37,99,235,.45),inset 0 0 0 2px #93c5fd}
+    header{background:linear-gradient(90deg,#0b1e3a,#123a6e 60%,#0b2a52)!important}
     .slot-booked {
       background-color: #94a3b8;
       color: #f8fafc;
@@ -50,20 +55,14 @@
       <div>
         <div class="text-xs font-bold text-blue-600 uppercase tracking-wide">大葉大學 3D 列印設備管理系統</div>
         <h2 class="text-xl font-bold text-slate-900 mt-1">請先使用 Google 帳號登入</h2>
-        <p class="text-xs text-slate-500 mt-1">僅限一般 Google 帳號（@gmail.com / @googlemail.com），不接受校內信箱。</p>
+        <p class="text-xs text-slate-500 mt-1">可使用一般 Google 帳號（@gmail.com）或校內信箱（@mail.dyu.edu.tw / @dyu.edu.tw）登入。</p>
       </div>
 
-      <div class="space-y-3 text-xs">
-        <div>
-          <label class="block font-semibold text-slate-700 mb-1">Google 電子郵件</label>
-          <input id="googleEmailInput" type="email" placeholder="example@gmail.com" onkeydown="if(event.key==='Enter') completeGoogleLogin()" class="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm" />
-        </div>
-        <div id="googleAuthError" class="text-rose-600 font-semibold min-h-[16px]"></div>
-      </div>
-
+      <div id="googleAuthError" class="text-rose-600 font-semibold text-xs min-h-[16px]"></div>
       <button onclick="completeGoogleLogin()" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold transition">
-        Google 帳號登入並進入系統
+        使用 Google 帳號登入
       </button>
+      <p class="text-[11px] text-slate-400">登入即代表同意教室管理規範與個人資料蒐集（姓名、學號、預約與簽退紀錄）。</p>
     </div>
   </div>
 
@@ -151,13 +150,14 @@
       <div class="bg-white rounded-xl px-4 py-3 shadow-sm border border-slate-200 flex flex-wrap items-center gap-2">
         <span class="text-xs font-bold text-slate-600 mr-1">機台切換：</span>
         <div id="machineButtons" class="flex flex-wrap gap-1.5"></div>
+        <button onclick="document.getElementById('rulesOverlay').classList.remove('hidden')" class="ml-auto px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">📋 教室規範</button>
       </div>
 
       <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
-        <!-- 左側：7 日課表（僅顯示 09:00～17:00，每日自動刷新） -->
+        <!-- 左側：14 日課表（僅顯示 09:00～17:00，每日自動刷新） -->
         <div class="xl:col-span-8 bg-white rounded-xl p-3 shadow-sm border border-slate-200">
           <div class="overflow-x-auto">
-            <table class="w-full text-[11px] border-separate border-spacing-1 min-w-[640px]">
+            <table class="w-full text-[11px] border-separate border-spacing-1 min-w-[1280px]">
               <thead id="scheduleHead"></thead>
               <tbody id="scheduleBody"></tbody>
             </table>
@@ -194,12 +194,12 @@
 
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-1">申請人姓名</label>
-              <input id="applicantInput" type="text" placeholder="請輸入姓名" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs" />
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">申請人姓名 <span class="text-rose-500">*</span></label>
+              <input id="applicantInput" type="text" placeholder="請輸入姓名" oninput="validateBookingForm()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs" />
             </div>
             <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-1">學號／實驗室</label>
-              <input id="labInput" type="text" placeholder="例如：機械自動化實驗室" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs" />
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">學號／實驗室 <span class="text-rose-500">*</span></label>
+              <input id="labInput" type="text" placeholder="例如：R1511001／機械自動化實驗室" oninput="validateBookingForm()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs" />
             </div>
           </div>
 
@@ -214,11 +214,11 @@
 
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-1">切片預估重量 (g)</label>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">切片預估重量 (g) <span class="text-rose-500">*</span></label>
               <input id="estWeightInput" type="number" min="0.1" step="0.1" value="45.2" oninput="validateBookingForm()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs" />
             </div>
             <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-1">切片預估時間 (hr)</label>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">切片預估時間 (hr) <span class="text-rose-500">*</span></label>
               <input id="estHoursInput" type="number" min="0.5" step="0.5" value="3.5" oninput="validateBookingForm()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs" />
             </div>
           </div>
@@ -327,6 +327,91 @@
   </div>
 
   <script>
+    // ===== Firebase 設定（請依《Firebase設定教學》填入你的專案 config）=====
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyCE0q_ke_3oAfPJ6rjM5Zg_S06SwiL-s8c",
+      authDomain: "dyu-3d-print.firebaseapp.com",
+      projectId: "dyu-3d-print",
+      storageBucket: "dyu-3d-print.firebasestorage.app",
+      messagingSenderId: "72677866405",
+      appId: "1:72677866405:web:78f0df605836e851ae464c"
+    };
+    const ADMIN_EMAIL_PLACEHOLDER = true;
+  </script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged }
+      from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, collection, doc, addDoc, updateDoc, setDoc, onSnapshot, runTransaction, serverTimestamp, query, where }
+      from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const configured = !FIREBASE_CONFIG.apiKey.includes("請填入");
+    window.FB = { configured };
+    if (configured) {
+      const app = initializeApp(FIREBASE_CONFIG);
+      const auth = getAuth(app), db = getFirestore(app);
+      Object.assign(window.FB, {
+        signIn: () => signInWithPopup(auth, new GoogleAuthProvider()),
+        signOut: () => signOut(auth),
+        onAuth: cb => onAuthStateChanged(auth, cb),
+        watchBookings: cb => onSnapshot(collection(db, "bookings"), snap =>
+          cb(snap.docs.map(d => ({ id: d.id, ...d.data() })))),
+        watchMachines: cb => onSnapshot(doc(db, "config", "machines"), snap =>
+          cb(snap.exists() ? snap.data() : {})),
+        setMachineStatus: (machine, status) =>
+          setDoc(doc(db, "config", "machines"), { [machine]: status }, { merge: true }),
+        // 交易鎖：每個時段一個 lock 文件，衝突即整筆失敗，防止雙重預約
+        createBooking: async (booking) => {
+          const refDoc = doc(collection(db, "bookings"));
+          await runTransaction(db, async tx => {
+            for (const sl of booking.slots) {
+              const lockRef = doc(db, "slotLocks", `${booking.machine}_${sl.dateStr}_${sl.hour}`);
+              const lock = await tx.get(lockRef);
+              if (lock.exists()) throw new Error("SLOT_TAKEN");
+            }
+            for (const sl of booking.slots) {
+              tx.set(doc(db, "slotLocks", `${booking.machine}_${sl.dateStr}_${sl.hour}`),
+                     { bookingId: refDoc.id, uid: booking.uid });
+            }
+            tx.set(refDoc, { ...booking, createdAt: serverTimestamp() });
+          });
+          return refDoc.id;
+        },
+        cancelBooking: async (booking) => {
+          await runTransaction(db, async tx => {
+            for (const sl of booking.slots) {
+              tx.delete(doc(db, "slotLocks", `${booking.machine}_${sl.dateStr}_${sl.hour}`));
+            }
+            tx.update(doc(db, "bookings", booking.id), { status: "cancelled" });
+          });
+        },
+        updateBooking: (id, data) => updateDoc(doc(db, "bookings", id), data),
+        // 不使用 Storage（需綁卡）：檔案壓縮/轉 base64 後直接存 Firestore
+        fileToDataUrl: (file, maxBytes = 700 * 1024) => new Promise((resolve, reject) => {
+          if (file.size > maxBytes) return reject(new Error('檔案超過 700KB，請壓縮後再上傳。'));
+          const r = new FileReader();
+          r.onload = () => resolve(r.result);
+          r.onerror = reject;
+          r.readAsDataURL(file);
+        }),
+        compressImage: (dataUrl, maxDim = 1024, quality = 0.7) => new Promise(resolve => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+            const c = document.createElement('canvas');
+            c.width = Math.round(img.width * scale);
+            c.height = Math.round(img.height * scale);
+            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+            resolve(c.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = () => resolve(dataUrl);
+          img.src = dataUrl;
+        })
+      });
+    }
+    window.dispatchEvent(new Event("fb-ready"));
+  </script>
+  <script>
     const ADMIN_EMAIL = 'alisteryen0707@gmail.com';
     const MACHINES = [
       'A1-01', 'A1-02', 'A1-03', 'A1-04',
@@ -336,7 +421,17 @@
       'Creality 創想三維 CR-200B 03'
     ];
     const HOURS = [9, 10, 11, 12, 13, 14, 15, 16, 17];
-    const DAYS_COUNT = 7;
+    const DAYS_COUNT = 14;
+    // 2027 台灣國定假日（放假日）：視同假日，須提前 5 個工作天並附申請書
+    const NATIONAL_HOLIDAYS = new Set([
+      '2027-01-01','2027-02-05','2027-02-06','2027-02-07','2027-02-08','2027-02-09','2027-02-10','2027-02-11',
+      '2027-03-01','2027-04-05','2027-04-06','2027-04-30','2027-06-09','2027-09-15','2027-09-28',
+      '2027-10-11','2027-10-25','2027-12-24'
+    ]);
+    function isHolidayDate(d) {
+      const dow = d.getDay();
+      return dow === 0 || dow === 6 || NATIONAL_HOLIDAYS.has(formatDate(d));
+    }
 
     let currentUser = null;
     let rulesAgreed = false;
@@ -394,49 +489,64 @@
       const d = new Date(base);
       while (d < targetDate) {
         d.setDate(d.getDate() + 1);
-        const dow = d.getDay();
-        if (dow !== 0 && dow !== 6) count++;
+        if (!isHolidayDate(d)) count++;
       }
       return count;
     }
 
     function isStandardGoogleAccount(email) {
       const normalized = (email || '').trim().toLowerCase();
-      return /^[a-z0-9._%+-]+@(gmail\.com|googlemail\.com)$/.test(normalized);
+      return /^[a-z0-9._%+-]+@(gmail\.com|googlemail\.com|mail\.dyu\.edu\.tw|dyu\.edu\.tw)$/.test(normalized);
     }
 
+    function esc(v) {
+      return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
     function isAdminUser() {
       return Boolean(currentUser && currentUser.email === ADMIN_EMAIL);
     }
 
-    function completeGoogleLogin() {
-      const email = document.getElementById('googleEmailInput').value.trim().toLowerCase();
+    async function completeGoogleLogin() {
       const errEl = document.getElementById('googleAuthError');
-
-      if (!isStandardGoogleAccount(email)) {
-        errEl.textContent = '僅限一般 Google 帳號（@gmail.com / @googlemail.com）登入，校內信箱或非 Google 網域皆不允許。';
+      if (!window.FB || !window.FB.configured) {
+        errEl.textContent = '系統尚未完成 Firebase 設定，請管理員依《Firebase設定教學》填入 config。';
         return;
       }
-
-      errEl.textContent = '';
-      currentUser = { email, isAdmin: email === ADMIN_EMAIL };
-      document.getElementById('loginGateOverlay').classList.add('hidden');
-
-      if (!rulesAgreed) {
-        document.getElementById('rulesOverlay').classList.remove('hidden');
+      try {
+        const result = await window.FB.signIn();
+        const email = (result.user.email || '').toLowerCase();
+        if (!isStandardGoogleAccount(email)) {
+          await window.FB.signOut();
+          errEl.textContent = '僅限 @gmail.com 或校內信箱登入。';
+          return;
+        }
+        errEl.textContent = '';
+        // 後續由 onAuthStateChanged 統一處理
+      } catch (e) {
+        errEl.textContent = '登入失敗：' + (e.code || e.message);
       }
-
-      renderAuthUI();
-      renderAdminTabVisibility();
-      renderSchedule();
-      validateBookingForm();
     }
 
-    function logoutGoogle() {
+    function handleAuthUser(user) {
+      if (!user) {
+        currentUser = null;
+        document.getElementById('loginGateOverlay').classList.remove('hidden');
+        renderAuthUI(); renderAdminTabVisibility();
+        return;
+      }
+      const email = (user.email || '').toLowerCase();
+      currentUser = { email, uid: user.uid, isAdmin: email === ADMIN_EMAIL };
+      rulesAgreed = localStorage.getItem('dyu3d_rules_' + user.uid) === '1';
+      document.getElementById('loginGateOverlay').classList.add('hidden');
+      if (!rulesAgreed) document.getElementById('rulesOverlay').classList.remove('hidden');
+      renderAuthUI(); renderAdminTabVisibility(); renderSchedule(); validateBookingForm();
+    }
+
+    async function logoutGoogle() {
+      if (window.FB && window.FB.configured) { try { await window.FB.signOut(); } catch(e){} }
       currentUser = null;
       rulesAgreed = false;
       selectedSlots = [];
-      document.getElementById('googleEmailInput').value = '';
       document.getElementById('googleAuthError').textContent = '';
       document.getElementById('rulesScrollBox').scrollTop = 0;
       document.getElementById('agreeRulesBtn').disabled = true;
@@ -461,7 +571,7 @@
       }
       box.innerHTML = `
         <span class="text-xs bg-slate-800 border border-slate-600 px-3 py-1.5 rounded-lg text-slate-100">
-          ${currentUser.email}${isAdminUser() ? '・管理員' : ''}
+          ${esc(currentUser.email)}${isAdminUser() ? '・管理員' : ''}
         </span>
         <button onclick="logoutGoogle()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 text-white hover:bg-rose-700">
           登出
@@ -505,6 +615,7 @@
     agreeRulesBtn.addEventListener('click', () => {
       if (!agreeRulesBtn.disabled) {
         rulesAgreed = true;
+        if (currentUser) localStorage.setItem('dyu3d_rules_' + currentUser.uid, '1');
         document.getElementById('rulesOverlay').classList.add('hidden');
         renderSchedule();
       }
@@ -553,8 +664,8 @@
       let headHtml = '<tr><th class="p-2 text-slate-500 font-semibold w-14">時段</th>';
       dates.forEach((d, idx) => {
         const dow = d.getDay();
-        const isWk = dow === 0 || dow === 6;
-        const tag = idx === 0 ? '今天' : (isWk ? '假日(需紙本)' : '平日');
+        const isWk = isHolidayDate(d);
+        const tag = idx === 0 ? '今天' : (isWk ? '假日(需申請書)' : '平日');
         headHtml += `<th class="p-1.5 rounded ${isWk ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-slate-50 text-slate-700 border border-slate-200'}">
           <div class="font-bold">${formatDate(d).slice(5)} (${getDayName(d)})</div>
           <div class="text-[10px] opacity-80">${tag}</div>
@@ -563,7 +674,7 @@
       headHtml += '</tr>';
       thead.innerHTML = headHtml;
 
-      const machineBlocked = machineStatusMap[currentMachine] === 'disabled';
+      const machineBlocked = ['disabled','maintenance'].includes(machineStatusMap[currentMachine]);
 
       let bodyHtml = '';
       HOURS.forEach(h => {
@@ -572,7 +683,7 @@
         dates.forEach(d => {
           const dateStr = formatDate(d);
           const dow = d.getDay();
-          const isWeekend = dow === 0 || dow === 6;
+          const isWeekend = isHolidayDate(d);
           const booked = isSlotBooked(currentMachine, dateStr, h);
           const isSelected = selectedSlots.some(s => s.dateStr === dateStr && s.hour === h);
 
@@ -623,12 +734,14 @@
     }
 
     function validateBookingForm() {
-      const estHours = parseFloat(document.getElementById('estHoursInput').value) || 0;
-      const estWeight = parseFloat(document.getElementById('estWeightInput').value) || 0;
-      const ceilW = Math.ceil(estWeight);
+      const estHours = parseFloat(document.getElementById('estHoursInput').value);
+      const estWeight = parseFloat(document.getElementById('estWeightInput').value);
+      const weightValid = Number.isFinite(estWeight) && estWeight > 0 && estWeight <= 5000;
+      const hoursValid = Number.isFinite(estHours) && estHours > 0 && estHours <= 24;
+      const ceilW = weightValid ? Math.ceil(estWeight) : 0;
       const filamentCost = ceilW * 2;
       const venueFee = calcVenueFee(selectedSlots.length);
-      const totalEstCost = venueFee + filamentCost;
+      const totalEstCost = selectedSlots.length === 0 ? 0 : venueFee + filamentCost;
 
       document.getElementById('venueFeeText').textContent = `NT$${venueFee}`;
       document.getElementById('ceilWeightText').textContent = `${ceilW} g`;
@@ -662,15 +775,15 @@
       };
 
       if (!currentUser) {
-        setLocked('請先使用一般 Google 帳號登入。');
+        setLocked('請先登入。');
         return;
       }
 
-      if (machineStatusMap[currentMachine] === 'disabled') {
+      if (['disabled','maintenance'].includes(machineStatusMap[currentMachine])) {
         startEl.textContent = '尚未選取';
         endEl.textContent = '尚未選取';
         hoursEl.textContent = '0 小時';
-        setLocked('此機台目前由管理員設定為停用。');
+        setLocked(machineStatusMap[currentMachine] === 'maintenance' ? '此機台維護中，暫停預約。' : '此機台目前由管理員設定為停用。');
         return;
       }
 
@@ -682,6 +795,8 @@
         return;
       }
 
+      if (!weightValid) { setLocked('切片預估重量必須大於 0（且不超過 5000g）。'); return; }
+      if (!hoursValid) { setLocked('切片預估時間必須大於 0 且不超過 24 小時。'); return; }
       const sorted = [...selectedSlots].sort((a, b) => toAbsoluteHour(a.dateStr, a.hour) - toAbsoluteHour(b.dateStr, b.hour));
       const first = sorted[0];
       const last = sorted[sorted.length - 1];
@@ -696,6 +811,10 @@
         }
       }
 
+      if (sorted.length < Math.ceil(estHours)) {
+        setLocked(`選取時數（${sorted.length}h）不足以完成切片預估時間（${estHours}h），請多選時段。`);
+        return;
+      }
       const maxAllowed = Math.min(24, Math.ceil(estHours + 1));
       if (sorted.length > maxAllowed) {
         setLocked(`選取時數（${sorted.length}h）超過「切片預估時間 + 1 小時緩衝」上限（${maxAllowed}h）。`);
@@ -707,6 +826,14 @@
         return;
       }
 
+      if (!document.getElementById('applicantInput').value.trim()) {
+        setLocked('請填寫申請人姓名。');
+        return;
+      }
+      if (!document.getElementById('labInput').value.trim()) {
+        setLocked('請填寫學號／實驗室。');
+        return;
+      }
       if (!checked) {
         setLocked('請先勾選同意規範核取方塊。');
         return;
@@ -717,56 +844,67 @@
       btn.className = 'w-full py-2.5 rounded-xl text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 cursor-pointer transition';
     }
 
-    function submitBooking() {
-      if (!currentUser || !isStandardGoogleAccount(currentUser.email)) {
-        logoutGoogle();
-        return;
-      }
-      const applicant = document.getElementById('applicantInput').value.trim() || currentUser.email.split('@')[0];
-      const lab = document.getElementById('labInput').value.trim() || '未填寫單位';
+    async function submitBooking() {
+      if (!currentUser) return;
+      const applicant = document.getElementById('applicantInput').value.trim();
+      const lab = document.getElementById('labInput').value.trim();
       const filament = document.getElementById('filamentSelect').value;
       const estHours = parseFloat(document.getElementById('estHoursInput').value) || 0;
       const estWeight = parseFloat(document.getElementById('estWeightInput').value) || 0;
       const holidayFile = document.getElementById('holidayFileInput').files[0];
-
       const sortedSlots = [...selectedSlots].sort((a, b) => toAbsoluteHour(a.dateStr, a.hour) - toAbsoluteHour(b.dateStr, b.hour));
       const venueFee = calcVenueFee(sortedSlots.length);
 
-      const id = 'BK-' + Date.now().toString().slice(-6);
-      bookings.unshift({
-        id,
-        machine: currentMachine,
-        applicant,
-        googleEmail: currentUser.email,
-        lab,
-        filament,
-        estHours,
-        estWeight,
-        venueFee,
-        slots: sortedSlots,
-        holidayFileName: holidayFile ? holidayFile.name : null,
-        status: 'active',
-        actualWeight: null,
-        filamentCost: null,
-        finalCost: null,
-        hardwareFaultFree: false,
-        scalePhoto: null,
-        bedPhoto: null
-      });
-
-      if (machineStatusMap[currentMachine] === 'idle') {
-        machineStatusMap[currentMachine] = 'printing';
+      // 每週上限 16 小時檢查
+      const weekStart = new Date(sortedSlots[0].dateStr + 'T00:00:00');
+      weekStart.setDate(weekStart.getDate() - weekStart.getDay());
+      const weekHours = bookings
+        .filter(b => b.uid === currentUser.uid && b.status !== 'cancelled')
+        .flatMap(b => b.slots)
+        .filter(sl => { const d = new Date(sl.dateStr + 'T00:00:00'); return d >= weekStart && d < new Date(weekStart.getTime() + 7*86400000); })
+        .length;
+      if (weekHours + sortedSlots.length > 16) {
+        alert(`本週已預約 ${weekHours} 小時，加上本次將超過每週上限 16 小時。`);
+        return;
       }
 
-      selectedSlots = [];
-      document.getElementById('holidayFileInput').value = '';
-      document.getElementById('confirmCheckbox').checked = false;
-      renderMachineButtons();
-      renderSchedule();
-      validateBookingForm();
-      renderMyBookings();
-      renderAdminOverview();
-      switchTab('my');
+      const btn = document.getElementById('submitBookingBtn');
+      btn.disabled = true; btn.textContent = '送出中…';
+      try {
+        let holidayFileUrl = null;
+        if (holidayFile) {
+          holidayFileUrl = holidayFile.type.startsWith('image/')
+            ? await window.FB.compressImage(await window.FB.fileToDataUrl(holidayFile, 5*1024*1024))
+            : await window.FB.fileToDataUrl(holidayFile);
+        }
+        await window.FB.createBooking({
+          machine: currentMachine, applicant, googleEmail: currentUser.email, uid: currentUser.uid,
+          lab, filament, estHours, estWeight, venueFee, slots: sortedSlots,
+          holidayFileName: holidayFile ? holidayFile.name : null, holidayFileUrl,
+          status: 'active', actualWeight: null, filamentCost: null, finalCost: null,
+          hardwareFaultFree: false, scalePhoto: null, bedPhoto: null
+        });
+        selectedSlots = [];
+        document.getElementById('holidayFileInput').value = '';
+        document.getElementById('confirmCheckbox').checked = false;
+        switchTab('my');
+      } catch (e) {
+        alert(e.message === 'SLOT_TAKEN' ? '所選時段剛被其他人預約，請重新選擇。' : '送出失敗：' + e.message);
+      } finally {
+        btn.textContent = '送出預約申請';
+        renderSchedule(); validateBookingForm();
+      }
+    }
+
+    async function cancelBooking(id) {
+      const b = bookings.find(x => x.id === id);
+      if (!b) return;
+      const first = b.slots[0];
+      const start = new Date(`${first.dateStr}T${String(first.hour).padStart(2,'0')}:00:00`);
+      if (start - new Date() < 24 * 3600000) { alert('預約開始前 24 小時內不可取消。'); return; }
+      if (!confirm('確定取消此預約？')) return;
+      try { await window.FB.cancelBooking(b); }
+      catch (e) { alert('取消失敗：' + e.message); }
     }
 
     function switchTab(tab) {
@@ -785,12 +923,13 @@
 
     function renderMyBookings() {
       const box = document.getElementById('myBookingsContainer');
-      if (bookings.length === 0) {
+      const mine = isAdminUser() ? bookings : bookings.filter(b => currentUser && b.uid === currentUser.uid);
+      if (mine.length === 0) {
         box.innerHTML = '<div class="text-center text-sm text-slate-500 py-10">目前尚無任何預約紀錄</div>';
         return;
       }
 
-      box.innerHTML = bookings.map(b => {
+      box.innerHTML = mine.map(b => {
         const first = b.slots[0];
         const last = b.slots[b.slots.length - 1];
         const t = tempPhotos[b.id] || {};
@@ -803,8 +942,8 @@
                   ${b.status === 'done' ? '已簽退結案' : '進行中／待簽退'}
                 </span>
                 <div class="text-xs text-slate-600 mt-1">
-                  申請人：${b.applicant}（${b.googleEmail}／${b.lab}）｜ 線材：${b.filament} ｜ 時段：${first.dateStr} ${String(first.hour).padStart(2,'0')}:00 ～ ${last.dateStr} ${String(last.hour+1).padStart(2,'0')}:00（${b.slots.length}h，場地費 NT$${b.venueFee}）
-                  ${b.holidayFileName ? `<br /><span class="text-amber-700 font-semibold">假日申請書：${b.holidayFileName}</span>` : ''}
+                  申請人：${esc(b.applicant)}（${esc(b.googleEmail)}／${esc(b.lab)}）｜ 線材：${esc(b.filament)} ｜ 時段：${first.dateStr} ${String(first.hour).padStart(2,'0')}:00 ～ ${last.dateStr} ${String(last.hour+1).padStart(2,'0')}:00（${b.slots.length}h，場地費 NT$${b.venueFee}）
+                  ${b.holidayFileName ? `<br /><span class="text-amber-700 font-semibold">假日申請書：${esc(b.holidayFileName)}</span>` : ''}
                 </div>
               </div>
             </div>
@@ -828,9 +967,12 @@
                     ${t.bed ? `<img src="${t.bed}" class="mt-2 h-20 rounded border border-slate-300" />` : '<div class="text-[11px] text-rose-600 mt-1">尚未拍攝</div>'}
                   </div>
                 </div>
+                <div class="flex gap-2">
                 <button onclick="completeCheckout('${b.id}')" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700">
                   送出簽退並結算費用（場地費 ＋ NT$2/g 無條件進位）
                 </button>
+                <button onclick="cancelBooking('${b.id}')" class="px-4 py-2 rounded-lg bg-rose-50 border border-rose-300 text-rose-700 text-xs font-bold hover:bg-rose-100">取消預約（24h 前）</button>
+                </div>
               </div>
             ` : `
               <div class="text-xs text-slate-700 bg-emerald-50 border border-emerald-200 rounded-lg p-3">
@@ -848,37 +990,28 @@
       }).join('');
     }
 
-    function completeCheckout(id) {
+    async function completeCheckout(id) {
       const b = bookings.find(x => x.id === id);
       const t = tempPhotos[id] || {};
       const w = parseFloat(document.getElementById(`weight-${id}`).value);
-      if (isNaN(w) || w <= 0) {
-        alert('請輸入正確的電子秤實測重量！');
-        return;
-      }
-      if (!t.scale || !t.bed) {
-        alert('請先完成「電子秤讀數照片」與「清潔後床面照片」兩張相機拍攝！');
-        return;
-      }
-      b.actualWeight = w;
-      b.filamentCost = Math.ceil(w) * 2;
-      b.finalCost = b.venueFee + b.filamentCost;
-      b.scalePhoto = t.scale;
-      b.bedPhoto = t.bed;
-      b.status = 'done';
-
-      if (machineStatusMap[b.machine] === 'printing') {
-        machineStatusMap[b.machine] = 'idle';
-      }
-
-      renderMachineButtons();
-      renderSchedule();
-      renderMyBookings();
-      renderAdminOverview();
+      if (isNaN(w) || w <= 0) { alert('請輸入正確的電子秤實測重量！'); return; }
+      if (!t.scale || !t.bed) { alert('請先完成兩張相機拍攝！'); return; }
+      try {
+        const [scaleUrl, bedUrl] = await Promise.all([
+          window.FB.compressImage(t.scale),
+          window.FB.compressImage(t.bed)
+        ]);
+        await window.FB.updateBooking(id, {
+          actualWeight: w, filamentCost: Math.ceil(w) * 2,
+          finalCost: b.venueFee + Math.ceil(w) * 2,
+          scalePhoto: scaleUrl, bedPhoto: bedUrl, status: 'done'
+        });
+      } catch (e) { alert('簽退失敗：' + e.message); }
     }
 
     function setMachineStatus(machine, status) {
       if (!isAdminUser()) return;
+      if (window.FB && window.FB.configured) window.FB.setMachineStatus(machine, status);
       machineStatusMap[machine] = status;
       renderMachineButtons();
       renderSchedule();
@@ -920,7 +1053,7 @@
 
             <div class="text-xs text-slate-600 space-y-1">
               ${latest
-                ? `<div>最近工單：<strong>${latest.id}</strong>（${latest.applicant}）</div>
+                ? `<div>最近工單：<strong>${latest.id}</strong>（${esc(latest.applicant)}）</div>
                    <div>狀態：${latest.status === 'done' ? `已結案（${latest.actualWeight}g / ${latest.hardwareFaultFree ? 'NT$0 減免' : `總計 NT$${latest.finalCost}`}）` : `進行中（場地費 NT$${latest.venueFee}）`}</div>`
                 : '<div class="text-slate-400">目前無預約或簽退紀錄</div>'
               }
@@ -951,8 +1084,8 @@
       box.innerHTML = bookings.map(b => `
         <div class="border border-slate-200 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
           <div>
-            <strong>${b.id}</strong> ｜ ${b.machine} ｜ ${b.applicant}（${b.googleEmail}）｜ 狀態：${b.status === 'done' ? '已結案' : '進行中'}
-            ${b.holidayFileName ? `<span class="ml-2 text-amber-700 font-semibold">[假日附件：${b.holidayFileName}]</span>` : ''}
+            <strong>${b.id}</strong> ｜ ${b.machine} ｜ ${esc(b.applicant)}（${esc(b.googleEmail)}）｜ 狀態：${b.status === 'done' ? '已結案' : '進行中'}
+            ${b.holidayFileName ? `<span class="ml-2 text-amber-700 font-semibold">[假日附件：${esc(b.holidayFileName)}]</span>` : ''}
             ${b.status === 'done' ? `<div class="mt-1">實測 ${b.actualWeight}g ｜ 場地費 NT$${b.venueFee} ＋ 線材費 NT$${b.filamentCost} ｜ 應收：${b.hardwareFaultFree ? 'NT$0（故障減免）' : `NT$${b.finalCost}`}</div>` : `<div class="mt-1">預約場地費：NT$${b.venueFee}</div>`}
           </div>
           ${b.status === 'done' ? `
@@ -967,6 +1100,7 @@
     function toggleFaultFree(id) {
       if (!isAdminUser()) return;
       const b = bookings.find(x => x.id === id);
+      if (window.FB && window.FB.configured) window.FB.updateBooking(id, { hardwareFaultFree: !b.hardwareFaultFree });
       b.hardwareFaultFree = !b.hardwareFaultFree;
       renderMyBookings();
       renderAdminOverview();
@@ -1127,6 +1261,24 @@
     }
 
     // 初始化
+    function initFirebaseListeners() {
+      if (!window.FB || !window.FB.configured) {
+        document.getElementById('googleAuthError').textContent =
+          '⚠️ 尚未填入 Firebase config，請依《Firebase設定教學》完成設定後重新整理。';
+        return;
+      }
+      window.FB.onAuth(handleAuthUser);
+      window.FB.watchBookings(list => {
+        bookings = list.sort((a,b) => (b.createdAt?.seconds||0) - (a.createdAt?.seconds||0));
+        renderSchedule(); renderMyBookings(); renderAdminOverview(); validateBookingForm();
+      });
+      window.FB.watchMachines(map => {
+        MACHINES.forEach(m => { if (map[m]) machineStatusMap[m] = map[m]; });
+        renderMachineButtons(); renderSchedule(); renderAdminOverview(); validateBookingForm();
+      });
+    }
+    if (window.FB) initFirebaseListeners();
+    else window.addEventListener('fb-ready', initFirebaseListeners);
     renderAuthUI();
     renderAdminTabVisibility();
     renderMachineButtons();
