@@ -44,8 +44,31 @@
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen">
 
-  <!-- 強制管理規範玻璃懸浮視窗 -->
-  <div id="rulesOverlay" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+  <!-- 第一層：強制先登入 Google 帳號才能進入系統 -->
+  <div id="loginGateOverlay" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+      <div>
+        <div class="text-xs font-bold text-blue-600 uppercase tracking-wide">大葉大學 3D 列印設備管理系統</div>
+        <h2 class="text-xl font-bold text-slate-900 mt-1">請先使用 Google 帳號登入</h2>
+        <p class="text-xs text-slate-500 mt-1">僅限一般 Google 帳號（@gmail.com / @googlemail.com），不接受校內信箱。</p>
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Google 電子郵件</label>
+          <input id="googleEmailInput" type="email" placeholder="example@gmail.com" onkeydown="if(event.key==='Enter') completeGoogleLogin()" class="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm" />
+        </div>
+        <div id="googleAuthError" class="text-rose-600 font-semibold min-h-[16px]"></div>
+      </div>
+
+      <button onclick="completeGoogleLogin()" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold transition">
+        Google 帳號登入並進入系統
+      </button>
+    </div>
+  </div>
+
+  <!-- 第二層：登入後強制顯示的玻璃懸浮管理規範視窗 -->
+  <div id="rulesOverlay" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
     <div class="glass-modal w-full max-w-2xl rounded-2xl p-6 flex flex-col max-h-[88vh]">
       <div class="flex items-center justify-between border-b border-slate-300/60 pb-3 mb-4">
         <div>
@@ -71,10 +94,11 @@
         <section>
           <h3 class="font-bold text-slate-900 mb-1">2. 計費、耗材與結帳規範</h3>
           <ul class="list-disc pl-5 space-y-1">
-            <li>線材費用：每公克 <strong>NT$2</strong>（重量無條件進位至整數公克），包含模型本體、支撐材、Brim/Raft 與底座。不另收場地租借費。</li>
+            <li>場地租借費：每 <strong>4 小時 NT$100</strong>（依預約時數計算，未滿 4 小時以 4 小時計）。</li>
+            <li>線材費用：每公克 <strong>NT$2</strong>（重量無條件進位至整數公克），包含模型本體、支撐材、Brim/Raft 與底座。</li>
             <li>自備線材：一律禁止自備線材，統一使用教室指定耗材。</li>
             <li>簽退時以教室電子秤<strong>實測重量</strong>為準，並強制開啟相機拍照上傳電子秤讀數畫面與清潔後床面照片（不可選取舊檔案）。</li>
-            <li>列印失敗減免：若屬機台硬體故障且經管理員確認，免收當次失敗耗材費；若屬切片參數或支撐設計錯誤仍須全額計費。</li>
+            <li>列印失敗減免：若屬機台硬體故障且經管理員確認，免收當次失敗場地費與耗材費；若屬切片參數或支撐設計錯誤仍須全額計費。</li>
           </ul>
         </section>
 
@@ -106,15 +130,16 @@
 
   <!-- 主系統畫面 -->
   <header class="bg-slate-900 text-white shadow">
-    <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
       <div>
         <h1 class="text-lg font-bold">大葉大學 3D 列印設備管理系統</h1>
-        <p class="text-xs text-slate-300 mt-0.5">基準日期：2026-12-27 ｜ 9 台機台獨立課表 ｜ 線材 NT$2/g（無條件進位）</p>
+        <p class="text-xs text-slate-300 mt-0.5">今日基準：<span id="baseDateText"></span> ｜ 場地費每 4 小時 NT$100 ｜ 線材 NT$2/g（無條件進位）</p>
       </div>
-      <div class="flex gap-2">
-        <button onclick="switchTab('booking')" id="tab-booking" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold bg-blue-600 text-white">課表預約</button>
-        <button onclick="switchTab('my')" id="tab-my" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold bg-slate-700 text-slate-200 hover:bg-slate-600">我的預約與簽到退</button>
-        <button onclick="switchTab('admin')" id="tab-admin" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold bg-slate-700 text-slate-200 hover:bg-slate-600">管理員總覽</button>
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="switchTab('booking')" id="tab-booking" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-blue-600 text-white">課表預約</button>
+        <button onclick="switchTab('my')" id="tab-my" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-slate-700 text-slate-200 hover:bg-slate-600">我的預約與簽到退</button>
+        <button onclick="switchTab('admin')" id="tab-admin" class="hidden tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-slate-700 text-slate-200 hover:bg-slate-600">管理員總覽</button>
+        <div id="authStatusBox" class="ml-1 flex items-center gap-2"></div>
       </div>
     </div>
   </header>
@@ -129,7 +154,7 @@
       </div>
 
       <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
-        <!-- 左側：7 日課表（僅顯示 09:00～17:00） -->
+        <!-- 左側：7 日課表（僅顯示 09:00～17:00，每日自動刷新） -->
         <div class="xl:col-span-8 bg-white rounded-xl p-3 shadow-sm border border-slate-200">
           <div class="overflow-x-auto">
             <table class="w-full text-[11px] border-separate border-spacing-1 min-w-[640px]">
@@ -139,7 +164,7 @@
           </div>
           <div class="mt-3 pt-2.5 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
             <div class="text-slate-500">
-              提示：時段表僅顯示 09:00～17:00 開放時段；請先點擊綠色時段作為起印時間，可連續點選後續時段。
+              提示：時段表僅顯示 09:00～17:00 且每日自動刷新；平日需提前 3～14 天、假日需提前 5 個工作天並附申請書。
             </div>
             <button onclick="clearSelection()" class="text-blue-600 font-semibold hover:underline shrink-0">清除選取時段</button>
           </div>
@@ -205,21 +230,25 @@
             <div id="holidayFileName" class="text-[11px] font-semibold text-emerald-700 hidden"></div>
           </div>
 
-          <!-- 試算卡片 -->
+          <!-- 試算卡片（含場地租借費與線材費） -->
           <div class="rounded-xl bg-emerald-50/70 border border-emerald-200 p-3 space-y-1.5 text-xs">
             <div class="flex justify-between text-slate-600">
-              <span>場地／機時租借費</span>
-              <span class="font-semibold text-slate-800">NT$0（免收）</span>
+              <span>場地租借費（每 4h NT$100）</span>
+              <span id="venueFeeText" class="font-semibold text-slate-800">NT$0</span>
             </div>
             <div class="flex justify-between text-slate-600">
               <span>進位後計費重量（無條件進位）</span>
               <span id="ceilWeightText" class="font-semibold text-slate-800">46 g</span>
             </div>
+            <div class="flex justify-between text-slate-600">
+              <span>預估線材費（NT$2/g）</span>
+              <span id="filamentCostText" class="font-semibold text-slate-800">NT$92</span>
+            </div>
             <div class="flex justify-between items-baseline pt-1 border-t border-emerald-200/80">
-              <span class="font-bold text-slate-800">預估線材費（NT$2/g）</span>
+              <span class="font-bold text-slate-800">預估總費用</span>
               <span id="estCostText" class="text-lg font-extrabold text-emerald-700">NT$92</span>
             </div>
-            <p class="text-[10px] text-slate-500">實際金額以簽退時教室電子秤實測重量無條件進位為準。</p>
+            <p class="text-[10px] text-slate-500">實際金額以「預約時數場地費」加「簽退電子秤實測重量無條件進位」為準。</p>
           </div>
 
           <label class="flex items-start gap-2 text-[11px] text-slate-600 cursor-pointer">
@@ -244,7 +273,7 @@
       </div>
     </section>
 
-    <!-- 分頁 3：管理員總覽（9 台機台即時監視） -->
+    <!-- 分頁 3：管理員總覽（僅 alisteryen0707@gmail.com 可監看） -->
     <section id="panel-admin" class="hidden space-y-6">
       <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
@@ -298,7 +327,7 @@
   </div>
 
   <script>
-    const BASE_DATE = new Date('2026-12-27T00:00:00');
+    const ADMIN_EMAIL = 'alisteryen0707@gmail.com';
     const MACHINES = [
       'A1-01', 'A1-02', 'A1-03', 'A1-04',
       'P2S-01', 'P2S-02',
@@ -309,9 +338,12 @@
     const HOURS = [9, 10, 11, 12, 13, 14, 15, 16, 17];
     const DAYS_COUNT = 7;
 
+    let currentUser = null;
+    let rulesAgreed = false;
     let currentMachine = MACHINES[0];
     let selectedSlots = [];
     let bookings = [];
+    let lastRenderedDateKey = '';
 
     const machineStatusMap = {};
     MACHINES.forEach(m => { machineStatusMap[m] = 'idle'; });
@@ -322,6 +354,137 @@
     let currentFacing = 'environment';
     let capturedDataUrl = null;
     const tempPhotos = {};
+
+    // 每日自動取得系統當日零點
+    function getTodayMidnight() {
+      const now = new Date();
+      return new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+    }
+
+    function formatDate(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function getDayName(d) {
+      return ['日', '一', '二', '三', '四', '五', '六'][d.getDay()];
+    }
+
+    function getDatesList() {
+      const base = getTodayMidnight();
+      const list = [];
+      for (let i = 0; i < DAYS_COUNT; i++) {
+        const d = new Date(base);
+        d.setDate(base.getDate() + i);
+        list.push(d);
+      }
+      return list;
+    }
+
+    function getCalendarDaysDiff(targetDate) {
+      const base = getTodayMidnight();
+      return Math.round((targetDate - base) / 86400000);
+    }
+
+    function getBusinessDaysDiff(targetDate) {
+      const base = getTodayMidnight();
+      let count = 0;
+      const d = new Date(base);
+      while (d < targetDate) {
+        d.setDate(d.getDate() + 1);
+        const dow = d.getDay();
+        if (dow !== 0 && dow !== 6) count++;
+      }
+      return count;
+    }
+
+    function isStandardGoogleAccount(email) {
+      const normalized = (email || '').trim().toLowerCase();
+      return /^[a-z0-9._%+-]+@(gmail\.com|googlemail\.com)$/.test(normalized);
+    }
+
+    function isAdminUser() {
+      return Boolean(currentUser && currentUser.email === ADMIN_EMAIL);
+    }
+
+    function completeGoogleLogin() {
+      const email = document.getElementById('googleEmailInput').value.trim().toLowerCase();
+      const errEl = document.getElementById('googleAuthError');
+
+      if (!isStandardGoogleAccount(email)) {
+        errEl.textContent = '僅限一般 Google 帳號（@gmail.com / @googlemail.com）登入，校內信箱或非 Google 網域皆不允許。';
+        return;
+      }
+
+      errEl.textContent = '';
+      currentUser = { email, isAdmin: email === ADMIN_EMAIL };
+      document.getElementById('loginGateOverlay').classList.add('hidden');
+
+      if (!rulesAgreed) {
+        document.getElementById('rulesOverlay').classList.remove('hidden');
+      }
+
+      renderAuthUI();
+      renderAdminTabVisibility();
+      renderSchedule();
+      validateBookingForm();
+    }
+
+    function logoutGoogle() {
+      currentUser = null;
+      rulesAgreed = false;
+      selectedSlots = [];
+      document.getElementById('googleEmailInput').value = '';
+      document.getElementById('googleAuthError').textContent = '';
+      document.getElementById('rulesScrollBox').scrollTop = 0;
+      document.getElementById('agreeRulesBtn').disabled = true;
+      document.getElementById('agreeRulesBtn').className = 'w-full py-3 rounded-xl font-bold text-white bg-slate-400 cursor-not-allowed transition';
+      document.getElementById('agreeRulesBtn').textContent = '請先滑動至底部以解鎖同意按鈕';
+      document.getElementById('scrollStatusBadge').textContent = '尚未讀完';
+      document.getElementById('scrollStatusBadge').className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800';
+      document.getElementById('rulesOverlay').classList.add('hidden');
+      document.getElementById('loginGateOverlay').classList.remove('hidden');
+      switchTab('booking');
+      renderAuthUI();
+      renderAdminTabVisibility();
+      renderSchedule();
+      validateBookingForm();
+    }
+
+    function renderAuthUI() {
+      const box = document.getElementById('authStatusBox');
+      if (!currentUser) {
+        box.innerHTML = '';
+        return;
+      }
+      box.innerHTML = `
+        <span class="text-xs bg-slate-800 border border-slate-600 px-3 py-1.5 rounded-lg text-slate-100">
+          ${currentUser.email}${isAdminUser() ? '・管理員' : ''}
+        </span>
+        <button onclick="logoutGoogle()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 text-white hover:bg-rose-700">
+          登出
+        </button>
+      `;
+    }
+
+    function renderAdminTabVisibility() {
+      const adminTab = document.getElementById('tab-admin');
+      if (isAdminUser()) {
+        adminTab.classList.remove('hidden');
+      } else {
+        adminTab.classList.add('hidden');
+        if (!document.getElementById('panel-admin').classList.contains('hidden')) {
+          switchTab('booking');
+        }
+      }
+    }
+
+    function calcVenueFee(hoursCount) {
+      if (!hoursCount || hoursCount <= 0) return 0;
+      return Math.ceil(hoursCount / 4) * 100;
+    }
 
     // 強制滑動管理規範
     const rulesScrollBox = document.getElementById('rulesScrollBox');
@@ -341,30 +504,11 @@
 
     agreeRulesBtn.addEventListener('click', () => {
       if (!agreeRulesBtn.disabled) {
+        rulesAgreed = true;
         document.getElementById('rulesOverlay').classList.add('hidden');
+        renderSchedule();
       }
     });
-
-    function formatDate(d) {
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, '0');
-      const day = String(d.getDate()).padStart(2, '0');
-      return `${y}-${m}-${day}`;
-    }
-
-    function getDayName(d) {
-      return ['日', '一', '二', '三', '四', '五', '六'][d.getDay()];
-    }
-
-    function getDatesList() {
-      const list = [];
-      for (let i = 0; i < DAYS_COUNT; i++) {
-        const d = new Date(BASE_DATE);
-        d.setDate(BASE_DATE.getDate() + i);
-        list.push(d);
-      }
-      return list;
-    }
 
     function isSlotBooked(machine, dateStr, hour) {
       return bookings.some(b =>
@@ -399,6 +543,10 @@
 
     function renderSchedule() {
       const dates = getDatesList();
+      const todayKey = formatDate(dates[0]);
+      lastRenderedDateKey = todayKey;
+      document.getElementById('baseDateText').textContent = `${todayKey}（${getDayName(dates[0])}）`;
+
       const thead = document.getElementById('scheduleHead');
       const tbody = document.getElementById('scheduleBody');
 
@@ -421,15 +569,17 @@
       HOURS.forEach(h => {
         const label = `${String(h).padStart(2, '0')}:00`;
         bodyHtml += `<tr><td class="p-1.5 text-center font-semibold text-slate-500">${label}</td>`;
-        dates.forEach((d, dayIdx) => {
+        dates.forEach(d => {
           const dateStr = formatDate(d);
           const dow = d.getDay();
           const isWeekend = dow === 0 || dow === 6;
           const booked = isSlotBooked(currentMachine, dateStr, h);
           const isSelected = selectedSlots.some(s => s.dateStr === dateStr && s.hour === h);
 
-          const isPastOrTooSoon = dayIdx < 3;
-          const clickable = !machineBlocked && !booked && !isPastOrTooSoon;
+          const calDiff = getCalendarDaysDiff(d);
+          const bizDiff = getBusinessDaysDiff(d);
+          const dateAllowed = isWeekend ? (bizDiff >= 5) : (calDiff >= 3 && calDiff <= 14);
+          const clickable = Boolean(currentUser) && rulesAgreed && !machineBlocked && !booked && dateAllowed;
 
           let cls = 'slot-disabled';
           let text = '不可預約';
@@ -454,7 +604,8 @@
 
     function toAbsoluteHour(dateStr, hour) {
       const d = new Date(`${dateStr}T00:00:00`);
-      return Math.floor((d - BASE_DATE) / 3600000) + hour;
+      const base = getTodayMidnight();
+      return Math.floor((d - base) / 3600000) + hour;
     }
 
     function toggleSlot(dateStr, hour, isWeekend) {
@@ -475,9 +626,14 @@
       const estHours = parseFloat(document.getElementById('estHoursInput').value) || 0;
       const estWeight = parseFloat(document.getElementById('estWeightInput').value) || 0;
       const ceilW = Math.ceil(estWeight);
-      const estCost = ceilW * 2;
+      const filamentCost = ceilW * 2;
+      const venueFee = calcVenueFee(selectedSlots.length);
+      const totalEstCost = venueFee + filamentCost;
+
+      document.getElementById('venueFeeText').textContent = `NT$${venueFee}`;
       document.getElementById('ceilWeightText').textContent = `${ceilW} g`;
-      document.getElementById('estCostText').textContent = `NT$${estCost}`;
+      document.getElementById('filamentCostText').textContent = `NT$${filamentCost}`;
+      document.getElementById('estCostText').textContent = `NT$${totalEstCost}`;
 
       const startEl = document.getElementById('startTimeText');
       const endEl = document.getElementById('endTimeText');
@@ -504,6 +660,11 @@
         btn.disabled = true;
         btn.className = 'w-full py-2.5 rounded-xl text-sm font-bold text-white bg-slate-300 cursor-not-allowed transition';
       };
+
+      if (!currentUser) {
+        setLocked('請先使用一般 Google 帳號登入。');
+        return;
+      }
 
       if (machineStatusMap[currentMachine] === 'disabled') {
         startEl.textContent = '尚未選取';
@@ -557,26 +718,36 @@
     }
 
     function submitBooking() {
-      const applicant = document.getElementById('applicantInput').value.trim() || '未填寫姓名';
+      if (!currentUser || !isStandardGoogleAccount(currentUser.email)) {
+        logoutGoogle();
+        return;
+      }
+      const applicant = document.getElementById('applicantInput').value.trim() || currentUser.email.split('@')[0];
       const lab = document.getElementById('labInput').value.trim() || '未填寫單位';
       const filament = document.getElementById('filamentSelect').value;
       const estHours = parseFloat(document.getElementById('estHoursInput').value) || 0;
       const estWeight = parseFloat(document.getElementById('estWeightInput').value) || 0;
       const holidayFile = document.getElementById('holidayFileInput').files[0];
 
+      const sortedSlots = [...selectedSlots].sort((a, b) => toAbsoluteHour(a.dateStr, a.hour) - toAbsoluteHour(b.dateStr, b.hour));
+      const venueFee = calcVenueFee(sortedSlots.length);
+
       const id = 'BK-' + Date.now().toString().slice(-6);
       bookings.unshift({
         id,
         machine: currentMachine,
         applicant,
+        googleEmail: currentUser.email,
         lab,
         filament,
         estHours,
         estWeight,
-        slots: [...selectedSlots].sort((a, b) => toAbsoluteHour(a.dateStr, a.hour) - toAbsoluteHour(b.dateStr, b.hour)),
+        venueFee,
+        slots: sortedSlots,
         holidayFileName: holidayFile ? holidayFile.name : null,
         status: 'active',
         actualWeight: null,
+        filamentCost: null,
         finalCost: null,
         hardwareFaultFree: false,
         scalePhoto: null,
@@ -599,12 +770,16 @@
     }
 
     function switchTab(tab) {
+      if (tab === 'admin' && !isAdminUser()) {
+        alert('僅限管理員帳號（alisteryen0707@gmail.com）可監看管理員介面。');
+        tab = 'booking';
+      }
       ['booking', 'my', 'admin'].forEach(t => {
         document.getElementById(`panel-${t}`).classList.toggle('hidden', t !== tab);
         const btn = document.getElementById(`tab-${t}`);
         btn.className = t === tab
-          ? 'tab-btn px-4 py-2 rounded-lg text-sm font-semibold bg-blue-600 text-white'
-          : 'tab-btn px-4 py-2 rounded-lg text-sm font-semibold bg-slate-700 text-slate-200 hover:bg-slate-600';
+          ? 'tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-blue-600 text-white'
+          : 'tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-slate-700 text-slate-200 hover:bg-slate-600';
       });
     }
 
@@ -628,7 +803,7 @@
                   ${b.status === 'done' ? '已簽退結案' : '進行中／待簽退'}
                 </span>
                 <div class="text-xs text-slate-600 mt-1">
-                  申請人：${b.applicant}（${b.lab}）｜ 線材：${b.filament} ｜ 時段：${first.dateStr} ${String(first.hour).padStart(2,'0')}:00 ～ ${last.dateStr} ${String(last.hour+1).padStart(2,'0')}:00（${b.slots.length}h）
+                  申請人：${b.applicant}（${b.googleEmail}／${b.lab}）｜ 線材：${b.filament} ｜ 時段：${first.dateStr} ${String(first.hour).padStart(2,'0')}:00 ～ ${last.dateStr} ${String(last.hour+1).padStart(2,'0')}:00（${b.slots.length}h，場地費 NT$${b.venueFee}）
                   ${b.holidayFileName ? `<br /><span class="text-amber-700 font-semibold">假日申請書：${b.holidayFileName}</span>` : ''}
                 </div>
               </div>
@@ -654,13 +829,14 @@
                   </div>
                 </div>
                 <button onclick="completeCheckout('${b.id}')" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700">
-                  送出簽退並結算費用（NT$2/g 無條件進位）
+                  送出簽退並結算費用（場地費 ＋ NT$2/g 無條件進位）
                 </button>
               </div>
             ` : `
               <div class="text-xs text-slate-700 bg-emerald-50 border border-emerald-200 rounded-lg p-3">
                 實測重量：<strong>${b.actualWeight}g</strong>（進位 <strong>${Math.ceil(b.actualWeight)}g</strong>）｜
-                結算金額：<strong>${b.hardwareFaultFree ? 'NT$0（硬體故障減免）' : `NT$${b.finalCost}`}</strong>
+                場地費：<strong>NT$${b.venueFee}</strong> ＋ 線材費：<strong>NT$${b.filamentCost}</strong> ｜
+                結算總金額：<strong>${b.hardwareFaultFree ? 'NT$0（硬體故障減免）' : `NT$${b.finalCost}`}</strong>
                 <div class="flex gap-3 mt-2">
                   ${b.scalePhoto ? `<img src="${b.scalePhoto}" class="h-20 rounded border" />` : ''}
                   ${b.bedPhoto ? `<img src="${b.bedPhoto}" class="h-20 rounded border" />` : ''}
@@ -685,7 +861,8 @@
         return;
       }
       b.actualWeight = w;
-      b.finalCost = Math.ceil(w) * 2;
+      b.filamentCost = Math.ceil(w) * 2;
+      b.finalCost = b.venueFee + b.filamentCost;
       b.scalePhoto = t.scale;
       b.bedPhoto = t.bed;
       b.status = 'done';
@@ -701,6 +878,7 @@
     }
 
     function setMachineStatus(machine, status) {
+      if (!isAdminUser()) return;
       machineStatusMap[machine] = status;
       renderMachineButtons();
       renderSchedule();
@@ -743,7 +921,7 @@
             <div class="text-xs text-slate-600 space-y-1">
               ${latest
                 ? `<div>最近工單：<strong>${latest.id}</strong>（${latest.applicant}）</div>
-                   <div>狀態：${latest.status === 'done' ? `已結案（${latest.actualWeight}g / ${latest.hardwareFaultFree ? 'NT$0 減免' : `NT$${latest.finalCost}`}）` : '進行中／待簽退'}</div>`
+                   <div>狀態：${latest.status === 'done' ? `已結案（${latest.actualWeight}g / ${latest.hardwareFaultFree ? 'NT$0 減免' : `總計 NT$${latest.finalCost}`}）` : `進行中（場地費 NT$${latest.venueFee}）`}</div>`
                 : '<div class="text-slate-400">目前無預約或簽退紀錄</div>'
               }
             </div>
@@ -773,9 +951,9 @@
       box.innerHTML = bookings.map(b => `
         <div class="border border-slate-200 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
           <div>
-            <strong>${b.id}</strong> ｜ ${b.machine} ｜ ${b.applicant} ｜ 狀態：${b.status === 'done' ? '已結案' : '進行中'}
+            <strong>${b.id}</strong> ｜ ${b.machine} ｜ ${b.applicant}（${b.googleEmail}）｜ 狀態：${b.status === 'done' ? '已結案' : '進行中'}
             ${b.holidayFileName ? `<span class="ml-2 text-amber-700 font-semibold">[假日附件：${b.holidayFileName}]</span>` : ''}
-            ${b.status === 'done' ? `<div class="mt-1">實測 ${b.actualWeight}g ｜ 應收：${b.hardwareFaultFree ? 'NT$0（故障減免）' : `NT$${b.finalCost}`}</div>` : ''}
+            ${b.status === 'done' ? `<div class="mt-1">實測 ${b.actualWeight}g ｜ 場地費 NT$${b.venueFee} ＋ 線材費 NT$${b.filamentCost} ｜ 應收：${b.hardwareFaultFree ? 'NT$0（故障減免）' : `NT$${b.finalCost}`}</div>` : `<div class="mt-1">預約場地費：NT$${b.venueFee}</div>`}
           </div>
           ${b.status === 'done' ? `
             <button onclick="toggleFaultFree('${b.id}')" class="px-3 py-1.5 rounded-lg font-bold ${b.hardwareFaultFree ? 'bg-slate-200 text-slate-700' : 'bg-amber-500 text-white'}">
@@ -787,6 +965,7 @@
     }
 
     function toggleFaultFree(id) {
+      if (!isAdminUser()) return;
       const b = bookings.find(x => x.id === id);
       b.hardwareFaultFree = !b.hardwareFaultFree;
       renderMyBookings();
@@ -928,12 +1107,34 @@
       renderMyBookings();
     }
 
+    // 定時檢查跨日並自動刷新課表
+    function startDailyRefreshWatcher() {
+      setInterval(() => {
+        const currentKey = formatDate(getTodayMidnight());
+        if (currentKey !== lastRenderedDateKey) {
+          selectedSlots = [];
+          renderSchedule();
+          validateBookingForm();
+        }
+      }, 60000);
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && formatDate(getTodayMidnight()) !== lastRenderedDateKey) {
+          selectedSlots = [];
+          renderSchedule();
+          validateBookingForm();
+        }
+      });
+    }
+
     // 初始化
+    renderAuthUI();
+    renderAdminTabVisibility();
     renderMachineButtons();
     renderSchedule();
     validateBookingForm();
     renderMyBookings();
     renderAdminOverview();
+    startDailyRefreshWatcher();
   </script>
 </body>
 </html>
