@@ -151,6 +151,7 @@
         <span class="text-xs font-bold text-slate-600 mr-1">機台切換：</span>
         <div id="machineButtons" class="flex flex-wrap gap-1.5"></div>
         <button onclick="document.getElementById('rulesOverlay').classList.remove('hidden')" class="ml-auto px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">📋 教室規範</button>
+        <button onclick="setLang(currentLang==='en'?'zh':'en')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100">🌐 EN／中文</button>
       </div>
 
       <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
@@ -198,8 +199,8 @@
               <input id="applicantInput" type="text" placeholder="請輸入姓名" oninput="validateBookingForm()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs" />
             </div>
             <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-1">學號／實驗室 <span class="text-rose-500">*</span></label>
-              <input id="labInput" type="text" placeholder="例如：R1511001／機械自動化實驗室" oninput="validateBookingForm()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs" />
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">學號／空間代碼 <span class="text-rose-500">*</span></label>
+              <input id="labInput" type="text" placeholder="例如：學號／空間代碼（如 A101）" oninput="validateBookingForm()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs" />
             </div>
           </div>
 
@@ -831,7 +832,7 @@
         return;
       }
       if (!document.getElementById('labInput').value.trim()) {
-        setLocked('請填寫學號／實驗室。');
+        setLocked('請填寫學號／空間代碼。');
         return;
       }
       if (!checked) {
@@ -1259,6 +1260,62 @@
         }
       });
     }
+
+
+    // ===== 語言切換（中/英）=====
+    const I18N_EN = {
+      '大葉大學 3D 列印設備管理系統':'Da-Yeh University 3D Printing Equipment System',
+      '課表預約':'Schedule & Booking','我的預約與簽到退':'My Bookings & Checkout','管理員總覽':'Admin Overview',
+      '機台切換：':'Machine:','📋 教室規範':'📋 Lab Rules',
+      '左側：14 日課表（點選連續時段）':'Left: 14-day schedule (select consecutive slots)',
+      '右側：預約申請表':'Right: Booking form',
+      '申請人姓名':'Applicant Name','學號／空間代碼':'Student ID / Space Code',
+      '例如：學號／空間代碼（如 A101）':'e.g. Student ID / Space Code (e.g. A101)',
+      '請輸入姓名':'Enter your name','線材選擇':'Filament','切片預估重量 (g)':'Est. Weight (g)',
+      '切片預估時間 (hr)':'Est. Print Time (hr)','假日申請書上傳':'Holiday Application Upload',
+      '費用試算':'Fee Estimate','場地費':'Venue Fee','線材費':'Filament Fee','預估總費用':'Estimated Total',
+      '送出預約申請':'Submit Booking','登出':'Log Out','使用 Google 帳號登入':'Sign in with Google',
+      '可使用一般 Google 帳號（@gmail.com）或校內信箱（@mail.dyu.edu.tw / @dyu.edu.tw）登入。':'Sign in with a Google account (@gmail.com) or university email (@mail.dyu.edu.tw / @dyu.edu.tw).',
+      '登入即代表同意教室管理規範與個人資料蒐集（姓名、學號、預約與簽退紀錄）。':'By signing in you agree to the lab rules and data collection (name, student ID, booking & checkout records).',
+      '我已閱讀並同意上述規範':'I have read and agree to the rules above',
+      '請先勾選同意規範核取方塊。':'Please check the agreement box first.',
+      '請填寫申請人姓名。':'Please enter applicant name.','請填寫學號／空間代碼。':'Please enter student ID / space code.',
+      '請先登入。':'Please sign in first.','目前尚無任何預約紀錄':'No bookings yet',
+      '取消預約（24h 前）':'Cancel (24h before)','機台狀態總覽':'Machine Status','預約與結算總覽':'Bookings & Settlements',
+      '閒置':'Idle','列印中':'Printing','維護中':'Maintenance','停用':'Disabled',
+      '已預約':'Booked','假日(需申請書)':'Holiday (form required)','平日':'Weekday','今天':'Today',
+      '送出簽退並結算費用（場地費 ＋ NT$2/g 無條件進位）':'Checkout & Settle (venue + NT$2/g rounded up)',
+      '電子秤實測重量 (g)':'Actual Scale Weight (g)','硬體故障免費':'Hardware Fault Waiver',
+      '我同意遵守教室規範、準時到場、完成簽退拍照與費用結算。':'I agree to follow lab rules, arrive on time, complete checkout photos and payment.',
+      '語言':'Language'
+    };
+    let currentLang = localStorage.getItem('dyu3d_lang') || 'zh';
+    function translateNode(root) {
+      if (currentLang !== 'en') return;
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      const nodes = [];
+      while (walker.nextNode()) nodes.push(walker.currentNode);
+      nodes.forEach(n => {
+        const t = n.nodeValue.trim();
+        if (I18N_EN[t]) n.nodeValue = n.nodeValue.replace(t, I18N_EN[t]);
+      });
+      root.querySelectorAll?.('[placeholder]').forEach(el => {
+        if (I18N_EN[el.placeholder]) el.placeholder = I18N_EN[el.placeholder];
+      });
+    }
+    function setLang(lang) {
+      currentLang = lang;
+      localStorage.setItem('dyu3d_lang', lang);
+      location.reload();
+    }
+    document.addEventListener('DOMContentLoaded', () => {
+      if (currentLang === 'en') {
+        translateNode(document.body);
+        new MutationObserver(muts => muts.forEach(m =>
+          m.addedNodes.forEach(n => { if (n.nodeType === 1) translateNode(n); })
+        )).observe(document.body, { childList: true, subtree: true });
+      }
+    });
 
     // 初始化
     function initFirebaseListeners() {
