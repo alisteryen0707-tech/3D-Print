@@ -1287,35 +1287,225 @@
       '送出簽退並結算費用（場地費 ＋ NT$2/g 無條件進位）':'Checkout & Settle (venue + NT$2/g rounded up)',
       '電子秤實測重量 (g)':'Actual Scale Weight (g)','硬體故障免費':'Hardware Fault Waiver',
       '我同意遵守教室規範、準時到場、完成簽退拍照與費用結算。':'I agree to follow lab rules, arrive on time, complete checkout photos and payment.',
-      '語言':'Language'
+      '語言':'Language',
+      "請先使用 Google 帳號登入":"Please sign in with your Google account first",
+      "3D 列印教室管理規範（必讀）":"3D Printing Lab Rules (required reading)",
+      "請將規範滑動至最底部，確認閱讀完畢後才可進入系統":"Scroll to the bottom of the rules to confirm you have read them before entering",
+      "尚未讀完":"Not finished",
+      "已讀完":"Finished reading",
+      "1. 開放時間與預約規則":"1. Opening Hours & Booking Rules",
+      "開放時段：每週一至週五 09:00～17:00；晚間不開放人員進出操作。":"Opening hours: Monday to Friday, 09:00-17:00. No entry or operation in the evening.",
+      "提前預約限制：平日預約至少提前":"Advance booking: weekday bookings must be made at least",
+      "3 天":"3 days",
+      "申請，最多提前":"in advance, and at most",
+      "14 天":"14 days",
+      "單次預約最多":"ahead. Each booking is limited to",
+      "24 小時":"24 hours",
+      "，且須依「切片軟體預估時間 ＋ 1 小時緩衝」申請，不得無故拉滿上限。":", based on the slicer-estimated time plus a 1-hour buffer. Do not book the maximum without reason.",
+      "起印與跨日責任：列印任務須於開放時段內啟動並確認首層附著完成後才可離開；長時間列印可超過 17:00 關閉時間。跨日／無人看管列印若於非開放時段發生炒麵、卡料或斷電，教室與管理員不負賠償責任。":"Starting prints & overnight responsibility: start the job during opening hours and confirm first-layer adhesion before leaving. Long prints may run past 17:00. For overnight or unattended printing, the lab and administrators are not liable for spaghetti failures, jams, or power loss outside opening hours.",
+      "假日使用：須至少提前":"Holiday use: apply at least",
+      "5 個工作天":"5 business days",
+      "於系統申請，並":"ahead in the system, and",
+      "於預約同時上傳假日使用申請書（核准單）":"upload the holiday use application (approval form) with the booking",
+      "才能完成預約申請。":"to complete the booking.",
+      "取消與逾時：預約開始前 24 小時可免費取消；逾時 30 分鐘未簽到視同放棄，累計未到 2 次暫停預約權 14 天。":"Cancellation & no-shows: cancel free of charge up to 24 hours before the booking. Arriving more than 30 minutes late counts as a no-show; 2 no-shows suspend booking privileges for 14 days.",
+      "2. 計費、耗材與結帳規範":"2. Fees, Filament & Payment",
+      "場地租借費：每":"Venue fee: ",
+      "4 小時 NT$100":"NT$100 per 4 hours",
+      "（依預約時數計算，未滿 4 小時以 4 小時計）。":"(based on booked hours; under 4 hours counts as 4).",
+      "線材費用：每公克":"Filament fee: per gram",
+      "（重量無條件進位至整數公克），包含模型本體、支撐材、Brim/Raft 與底座。":"(weight rounded up to whole grams), including the model, supports, brim/raft, and base.",
+      "自備線材：一律禁止自備線材，統一使用教室指定耗材。":"Outside filament is strictly prohibited; use only lab-supplied filament.",
+      "簽退時以教室電子秤":"Checkout is based on the lab scale",
+      "實測重量":"actual weight",
+      "為準，並強制開啟相機拍照上傳電子秤讀數畫面與清潔後床面照片（不可選取舊檔案）。":", and you must take live camera photos of the scale reading and the cleaned bed (old files are not accepted).",
+      "列印失敗減免：若屬機台硬體故障且經管理員確認，免收當次失敗場地費與耗材費；若屬切片參數或支撐設計錯誤仍須全額計費。":"Failed-print waiver: if a machine hardware fault is confirmed by an administrator, the venue and filament fees for that failed job are waived. Errors in slicer settings or support design are still charged in full.",
+      "3. 簽到退與設備維護稽核":"3. Check-in/out & Equipment Care",
+      "進場簽到時請確認機台平台清潔、無殘料；若發現異常須立即回報管理員。":"On check-in, confirm the build plate is clean with no leftover material; report any problem to an administrator immediately.",
+      "簽退時須移除成品與殘料、清潔平台、確認降溫，並於系統完成秤重與相機拍照上傳。":"On checkout, remove the print and debris, clean the plate, confirm it has cooled, and complete weighing and camera uploads in the system.",
+      "未依規定清台、虛報重量或私自拆改參數者，首次記點警告，二次起停權 30 天並通報指導老師或系辦。":"Failure to clean the plate, falsifying weight, or changing parameters without permission: first offense is a recorded warning; from the second offense, booking is suspended for 30 days and your advisor or department office is notified.",
+      "4. 安全紅線與聯絡窗口":"4. Safety & Contact",
+      "嚴禁於機台運行時將手伸入運動機構範圍內；遇異常焦味、異音或冒煙，應立即按下急停／關閉總電源並通報。":"Never reach into the motion system while a machine is running. If you notice a burning smell, unusual noise, or smoke, press emergency stop / cut main power immediately and report it.",
+      "問題聯絡：":"For problems, contact: ",
+      "或當值教室管理員。":"or the lab administrator on duty.",
+      "請先滑動至底部以解鎖同意按鈕":"Scroll to the bottom to unlock the agree button",
+      "我已閱讀並同意管理規範，進入系統":"I have read and agree to the lab rules - enter",
+      "今日基準：":"Today: ",
+      "｜ 場地費每 4 小時 NT$100 ｜ 線材 NT$2/g（無條件進位）":"| Venue NT$100 per 4 hours | Filament NT$2/g (rounded up)",
+      "提示：時段表僅顯示 09:00～17:00 且每日自動刷新；平日需提前 3～14 天、假日需提前 5 個工作天並附申請書。":"Note: the schedule shows 09:00-17:00 and refreshes daily. Weekdays: book 3-14 days ahead. Holidays: 5 business days ahead with an application form.",
+      "清除選取時段":"Clear selection",
+      "填寫預約與防呆試算":"Booking details & fee check",
+      "起印時間：":"Start: ",
+      "結束時間：":"End: ",
+      "預約總時數：":"Total booked time: ",
+      "尚未選取":"Not selected",
+      "小時":"hours",
+      "線材種類（一律使用教室提供，禁自備）":"Filament (lab-supplied only; outside filament prohibited)",
+      "PLA - 白色（核可跨日／無人看管）":"PLA - White (approved for overnight / unattended)",
+      "PLA - 黑色（核可跨日／無人看管）":"PLA - Black (approved for overnight / unattended)",
+      "PETG - 教室指定色（需確認首層）":"PETG - Lab-designated color (confirm first layer)",
+      "⚠️ 假日時段須上傳「假日使用申請書」":"⚠️ Holiday slots require a holiday use application",
+      "場地租借費（每 4h NT$100）":"Venue fee (NT$100 per 4h)",
+      "進位後計費重量（無條件進位）":"Billable weight (rounded up)",
+      "預估線材費（NT$2/g）":"Est. filament fee (NT$2/g)",
+      "實際金額以「預約時數場地費」加「簽退電子秤實測重量無條件進位」為準。":"Final charge = venue fee for booked hours + checkout scale weight rounded up.",
+      "我已詳閱並同意：首層附著確認後離開、跨日異常自負、禁止自備線材、簽退需拍照上傳電子秤讀數。":"I have read and agree: leave only after first-layer adhesion is confirmed, overnight issues are my responsibility, no outside filament, and checkout requires a photo of the scale reading.",
+      "我的預約紀錄與簽退拍照":"My bookings & checkout photos",
+      "9 台機台即時狀態監視":"Live status of 9 machines",
+      "可手動切換機台狀態（空閒／列印中／維護中／停用），並檢視最近簽退重量與照片。":"Manually set machine status (idle / printing / maintenance / disabled) and review recent checkout weights and photos.",
+      "預約與結算明細":"Booking & settlement details",
+      "開啟相機拍照":"Open camera",
+      "無法直接啟動即時鏡頭（權限被拒或無鏡頭裝置）。":"Live camera could not start (permission denied or no camera).",
+      "可使用下方「原生相機拍照」或「模擬相機拍攝（僅供測試）」。":"Use \"Native camera\" below, or \"Simulated camera (testing only)\".",
+      "切換鏡頭":"Switch camera",
+      "拍照快門":"Shutter",
+      "重拍":"Retake",
+      "確認使用":"Use this photo",
+      "原生相機拍照":"Native camera",
+      "模擬相機拍攝（僅供測試）":"Simulated camera (testing only)",
+      "例如：26.2":"e.g. 26.2",
+      "時段：":"Time: ","時段":"Time","，":", ","。":". ","：":": ","（":" (","）":") ","／":"/","｜":"|",
+      "可預約":"Available",
+      "不可預約":"Unavailable",
+      "已選取":"Selected",
+      "空閒":"Idle",
+      "・管理員":" - Admin",
+      "[維護]":"[Maintenance]",
+      "[停用]":"[Disabled]",
+      "創想三維":"",
+      "此機台維護中，暫停預約。":"This machine is under maintenance; booking is paused.",
+      "此機台目前由管理員設定為停用。":"This machine is currently disabled by an administrator.",
+      "切片預估重量必須大於 0（且不超過 5000g）。":"Estimated weight must be over 0 and no more than 5000g.",
+      "切片預估時間必須大於 0 且不超過 24 小時。":"Estimated print time must be over 0 and no more than 24 hours.",
+      "請選取連續的時段，不可跳格。":"Select consecutive slots with no gaps.",
+      "不足以完成切片預估時間":"is not enough for the estimated print time",
+      "請多選時段。":"Please select more slots.",
+      "超過「切片預估時間 + 1 小時緩衝」上限":"exceeds the limit of estimated print time + 1-hour buffer",
+      "選取時數":"Selected time",
+      "選取假日時段須同時上傳「假日使用申請書」。":"Holiday slots require uploading a holiday use application.",
+      "已附加：":"Attached: ",
+      "送出中…":"Submitting…",
+      "本週已預約":"Already booked this week:",
+      "，加上本次將超過每週上限 16 小時。":"; adding this booking would exceed the 16-hour weekly limit.",
+      "所選時段剛被其他人預約，請重新選擇。":"The selected slot was just booked by someone else. Please choose again.",
+      "送出失敗：":"Submission failed: ",
+      "取消失敗：":"Cancellation failed: ",
+      "簽退失敗：":"Checkout failed: ",
+      "登入失敗：":"Sign-in failed: ",
+      "預約開始前 24 小時內不可取消。":"Bookings cannot be cancelled within 24 hours of the start time.",
+      "確定取消此預約？":"Cancel this booking?",
+      "僅限管理員帳號":"Admin account only",
+      "可監看管理員介面。":"may view the admin interface.",
+      "僅限 @gmail.com 或校內信箱登入。":"Sign-in is limited to @gmail.com or university email accounts.",
+      "系統尚未完成 Firebase 設定，請管理員依《Firebase設定教學》填入 config。":"Firebase is not configured yet. Ask an administrator to fill in the config following the Firebase setup guide.",
+      "⚠️ 尚未填入 Firebase config，請依《Firebase設定教學》完成設定後重新整理。":"⚠️ Firebase config is missing. Complete the Firebase setup guide, then refresh.",
+      "已簽退結案":"Checked out / closed",
+      "進行中／待簽退":"In progress / awaiting checkout",
+      "進行中":"In progress",
+      "已結案":"Closed",
+      "申請人：":"Applicant: ",
+      "線材：":"Filament: ",
+      "場地費 NT$":"venue fee NT$",
+      "假日申請書：":"Holiday application: ",
+      "步驟 2：簽退秤重與清台（強制開啟相機拍照）":"Step 2: Checkout weighing & cleanup (live camera photos required)",
+      "電子秤讀數照片":"Scale reading photo",
+      "清潔後床面照片":"Cleaned bed photo",
+      "尚未拍攝":"Not taken yet",
+      "實測重量：":"Actual weight: ",
+      "進位":"rounded up to",
+      "場地費：":"Venue fee: ",
+      "＋ 線材費：":"+ filament fee: ",
+      "結算總金額：":"Total due: ",
+      "NT$0（硬體故障減免）":"NT$0 (hardware fault waiver)",
+      "NT$0（故障減免）":"NT$0 (fault waiver)",
+      "NT$0 減免":"NT$0 waived",
+      "請輸入正確的電子秤實測重量！":"Enter a valid scale weight.",
+      "請先完成兩張相機拍攝！":"Take both camera photos first.",
+      "最近工單：":"Latest job: ",
+      "狀態：":"Status: ",
+      "總計 NT$":"total NT$",
+      "目前無預約或簽退紀錄":"No booking or checkout records yet",
+      "目前尚無任何系統紀錄":"No system records yet",
+      "預約場地費：NT$":"Booked venue fee: NT$",
+      "實測":"Actual",
+      "應收：":"Due: ",
+      "[假日附件：":"[Holiday attachment: ",
+      "標記硬體故障免收費":"Mark hardware fault waiver",
+      "取消硬體故障減免":"Remove hardware fault waiver",
+      "設為空閒":"Set idle",
+      "設為列印中":"Set printing",
+      "設為維護中":"Set maintenance",
+      "設為停用":"Set disabled",
+      "拍攝：電子秤讀數照片":"Photo: scale reading",
+      "拍攝：清潔後床面照片":"Photo: cleaned bed",
+      "電子秤實拍":"Scale photo",
+      "床面實拍":"Bed photo",
+      "模擬相機：電子秤讀數":"Simulated camera: scale reading",
+      "模擬相機：清潔後床面":"Simulated camera: cleaned bed",
+      "（僅供測試）":"(testing only)",
+      "模擬相機測試":"Simulated camera test",
+      "檔案超過 700KB，請壓縮後再上傳。":"File exceeds 700KB. Please compress it before uploading.",
+      "（日）":" (Sun)",
+      "（一）":" (Mon)",
+      "（二）":" (Tue)",
+      "（三）":" (Wed)",
+      "（四）":" (Thu)",
+      "（五）":" (Fri)",
+      "（六）":" (Sat)",
+      "(日)":"(Sun)",
+      "(一)":"(Mon)",
+      "(二)":"(Tue)",
+      "(三)":"(Wed)",
+      "(四)":"(Thu)",
+      "(五)":"(Fri)",
+      "(六)":"(Sat)"
     };
     let currentLang = localStorage.getItem('dyu3d_lang') || 'zh';
+    const I18N_KEYS = Object.keys(I18N_EN).sort((a,b) => b.length - a.length);
+    function translateText(text) {
+      if (currentLang !== 'en' || !text) return text;
+      const trimmed = text.trim();
+      if (I18N_EN[trimmed]) return text.replace(trimmed, I18N_EN[trimmed]);
+      let out = text;
+      for (const k of I18N_KEYS) { if (out.includes(k)) out = out.split(k).join(I18N_EN[k]); }
+      return out;
+    }
+    let translating = false;
     function translateNode(root) {
-      if (currentLang !== 'en') return;
-      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-      const nodes = [];
-      while (walker.nextNode()) nodes.push(walker.currentNode);
-      nodes.forEach(n => {
-        const t = n.nodeValue.trim();
-        if (I18N_EN[t]) n.nodeValue = n.nodeValue.replace(t, I18N_EN[t]);
-      });
-      root.querySelectorAll?.('[placeholder]').forEach(el => {
-        if (I18N_EN[el.placeholder]) el.placeholder = I18N_EN[el.placeholder];
-      });
+      if (currentLang !== 'en' || translating) return;
+      translating = true;
+      try {
+        if (root.nodeType === 3) { root.nodeValue = translateText(root.nodeValue); return; }
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        const nodes = [];
+        while (walker.nextNode()) nodes.push(walker.currentNode);
+        nodes.forEach(n => { n.nodeValue = translateText(n.nodeValue); });
+        root.querySelectorAll?.('[placeholder],[title]').forEach(el => {
+          if (el.placeholder) el.placeholder = translateText(el.placeholder);
+          if (el.title) el.title = translateText(el.title);
+        });
+      } finally { translating = false; }
     }
     function setLang(lang) {
       currentLang = lang;
       localStorage.setItem('dyu3d_lang', lang);
       location.reload();
     }
-    document.addEventListener('DOMContentLoaded', () => {
-      if (currentLang === 'en') {
+    if (currentLang === 'en') {
+      document.documentElement.lang = 'en';
+      const _alert = window.alert.bind(window);
+      const _confirm = window.confirm.bind(window);
+      window.alert = (msg) => _alert(translateText(String(msg)));
+      window.confirm = (msg) => _confirm(translateText(String(msg)));
+      document.addEventListener('DOMContentLoaded', () => {
+        document.title = translateText(document.title);
         translateNode(document.body);
-        new MutationObserver(muts => muts.forEach(m =>
-          m.addedNodes.forEach(n => { if (n.nodeType === 1) translateNode(n); })
-        )).observe(document.body, { childList: true, subtree: true });
-      }
-    });
+        new MutationObserver(muts => muts.forEach(m => {
+          if (m.type === 'characterData') translateNode(m.target);
+          m.addedNodes.forEach(n => { if (n.nodeType === 1 || n.nodeType === 3) translateNode(n); });
+        })).observe(document.body, { childList: true, subtree: true, characterData: true });
+      });
+    }
 
     // 初始化
     function initFirebaseListeners() {
