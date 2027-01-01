@@ -297,6 +297,17 @@
 
       <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
         <h2 class="text-base font-bold text-slate-900 mb-3">預約與結算明細</h2>
+        <div class="flex flex-wrap gap-2 items-center text-xs">
+          <input id="recSearch" type="text" placeholder="搜尋姓名／信箱／編號" oninput="renderAdminOverview()" class="border border-slate-300 rounded-lg px-2.5 py-1.5" />
+          <select id="recStatus" onchange="renderAdminOverview()" class="border border-slate-300 rounded-lg px-2 py-1.5">
+            <option value="">全部狀態</option><option value="active">進行中</option><option value="done">已結案</option><option value="cancelled">已取消</option>
+          </select>
+          <input id="recDateFrom" type="date" onchange="renderAdminOverview()" class="border border-slate-300 rounded-lg px-2 py-1.5" />
+          <input id="recDateTo" type="date" onchange="renderAdminOverview()" class="border border-slate-300 rounded-lg px-2 py-1.5" />
+          <button onclick="exportRecordsCsv()" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold">匯出 CSV</button>
+          <button onclick="clearTestRecords()" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white font-bold">清空測試紀錄</button>
+          <span id="recCount" class="text-slate-500"></span>
+        </div>
         <div id="adminBookingsContainer" class="space-y-3"></div>
       </div>
     </section>
@@ -351,7 +362,7 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged }
       from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import { getFirestore, collection, doc, addDoc, updateDoc, setDoc, deleteDoc, onSnapshot, runTransaction, serverTimestamp, query, where }
+    import { getFirestore, collection, doc, addDoc, updateDoc, setDoc, deleteDoc, getDocs, onSnapshot, runTransaction, serverTimestamp, query, where }
       from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const configured = !FIREBASE_CONFIG.apiKey.includes("請填入");
@@ -396,6 +407,15 @@
           }
         },
         updateBooking: (id, data) => updateDoc(doc(db, "bookings", id), data),
+        // 管理員清空測試紀錄：刪所有預約與時段鎖（需 firestore.rules 允許管理員 delete）
+        clearAllRecords: async () => {
+          let n = 0;
+          for (const col of ["bookings", "slotLocks"]) {
+            const snap = await getDocs(collection(db, col));
+            for (const d of snap.docs) { await deleteDoc(d.ref); n++; }
+          }
+          return n;
+        },
         // 不使用 Storage（需綁卡）：檔案壓縮/轉 base64 後直接存 Firestore
         fileToDataUrl: (file, maxBytes = 700 * 1024) => new Promise((resolve, reject) => {
           if (file.size > maxBytes) return reject(new Error('檔案超過 700KB，請壓縮後再上傳。'));
@@ -1091,11 +1111,14 @@
       }).join('');
 
       const box = document.getElementById('adminBookingsContainer');
-      if (bookings.length === 0) {
-        box.innerHTML = '<div class="text-center text-sm text-slate-500 py-8">目前尚無任何系統紀錄</div>';
+      const filtered = filterRecords();
+      const cnt = document.getElementById('recCount');
+      if (cnt) cnt.textContent = `共 ${filtered.length} 筆`;
+      if (filtered.length === 0) {
+        box.innerHTML = '<div class="text-center text-sm text-slate-500 py-8">目前尚無符合條件的紀錄</div>';
         return;
       }
-      box.innerHTML = bookings.map(b => `
+      box.innerHTML = filtered.map(b => `
         <div class="border border-slate-200 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
           <div>
             <strong>${b.id}</strong> ｜ ${b.machine} ｜ ${esc(b.applicant)}（${esc(b.googleEmail)}）｜ 狀態：${b.status === 'done' ? '已結案' : b.status === 'cancelled' ? '已取消' : '進行中'}
@@ -1109,6 +1132,48 @@
           ` : ''}
         </div>
       `).join('');
+    }
+
+    function filterRecords() {
+      const q = (document.getElementById('recSearch')?.value || '').trim().toLowerCase();
+      const st = document.getElementById('recStatus')?.value || '';
+      const from = document.getElementById('recDateFrom')?.value || '';
+      const to = document.getElementById('recDateTo')?.value || '';
+      return bookings.filter(b => {
+        if (st && b.status !== st) return false;
+        const d0 = b.slots?.[0]?.dateStr || '';
+        if (from && d0 < from) return false;
+        if (to && d0 > to) return false;
+        if (q && !`${b.id} ${b.applicant} ${b.googleEmail} ${b.lab} ${b.machine}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+    }
+
+    function exportRecordsCsv() {
+      const rows = [['預約編號','機台','申請人','信箱','學號/空間代碼','線材','開始','結束','時數','狀態','場地費','實測重量g','線材費','應收總額','故障減免']];
+      filterRecords().forEach(b => {
+        const f = b.slots[0], l = b.slots[b.slots.length-1];
+        rows.push([b.id,b.machine,b.applicant,b.googleEmail,b.lab,b.filament,
+          `${f.dateStr} ${String(f.hour).padStart(2,'0')}:00`, `${l.dateStr} ${String(l.hour+1).padStart(2,'0')}:00`,
+          b.slots.length, b.status, b.venueFee, b.actualWeight ?? '', b.filamentCost ?? '', b.finalCost ?? '', b.hardwareFaultFree ? '是' : '否']);
+      });
+      const csv = '\uFEFF' + rows.map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+      a.download = `3d-print-records-${formatDate(new Date())}.csv`;
+      a.click(); URL.revokeObjectURL(a.href);
+    }
+
+    async function clearTestRecords() {
+      if (!isAdminUser()) return;
+      if (!confirm(`確定清空全部 ${bookings.length} 筆預約紀錄與時段鎖？此動作無法復原。`)) return;
+      if (prompt('請輸入「清空」確認') !== '清空') { alert('已取消清空。'); return; }
+      try {
+        const n = await window.FB.clearAllRecords();
+        alert(`已清空 ${n} 筆文件（預約＋時段鎖）。`);
+      } catch (e) {
+        alert('清空失敗：' + e.message + '\n若是權限錯誤，請先更新 firestore.rules 允許管理員刪除後重新發布。');
+      }
     }
 
     function toggleFaultFree(id) {
