@@ -1,6 +1,14 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
+  <!-- 登入加速：預先連線 Google/Firebase 網域，點擊登入時少等 DNS+TLS -->
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://accounts.google.com" crossorigin>
+  <link rel="preconnect" href="https://apis.google.com" crossorigin>
+  <link rel="dns-prefetch" href="https://firestore.googleapis.com">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>大葉大學 3D 列印設備管理系統</title>
@@ -216,11 +224,11 @@
           <div class="grid grid-cols-2 gap-3">
             <div>
               <label class="block text-[11px] font-semibold text-slate-600 mb-1">切片預估重量 (g) <span class="text-rose-500">*</span></label>
-              <input id="estWeightInput" type="number" min="0.1" step="0.1" value="45.2" oninput="validateBookingForm()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs" />
+              <input id="estWeightInput" type="number" min="0.1" step="0.1" placeholder="例如：45.2" oninput="validateBookingForm()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs" />
             </div>
             <div>
               <label class="block text-[11px] font-semibold text-slate-600 mb-1">切片預估時間 (hr) <span class="text-rose-500">*</span></label>
-              <input id="estHoursInput" type="number" min="0.5" step="0.5" value="3.5" oninput="validateBookingForm()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs" />
+              <input id="estHoursInput" type="number" min="0.5" step="0.5" placeholder="例如：3.5" oninput="validateBookingForm()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs" />
             </div>
           </div>
 
