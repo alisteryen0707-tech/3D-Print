@@ -1475,14 +1475,14 @@
       if (currentLang !== 'en' || translating) return;
       translating = true;
       try {
-        if (root.nodeType === 3) { root.nodeValue = translateText(root.nodeValue); return; }
+        if (root.nodeType === 3) { const v = translateText(root.nodeValue); if (v !== root.nodeValue) root.nodeValue = v; return; }
         const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
         const nodes = [];
         while (walker.nextNode()) nodes.push(walker.currentNode);
-        nodes.forEach(n => { n.nodeValue = translateText(n.nodeValue); });
+        nodes.forEach(n => { const v = translateText(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; });
         root.querySelectorAll?.('[placeholder],[title]').forEach(el => {
-          if (el.placeholder) el.placeholder = translateText(el.placeholder);
-          if (el.title) el.title = translateText(el.title);
+          if (el.placeholder) { const v = translateText(el.placeholder); if (v !== el.placeholder) el.placeholder = v; }
+          if (el.title) { const v = translateText(el.title); if (v !== el.title) el.title = v; }
         });
       } finally { translating = false; }
     }
