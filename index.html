@@ -952,8 +952,8 @@
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
               <div>
                 <span class="font-bold text-slate-900">${b.id} ｜ ${b.machine}</span>
-                <span class="ml-2 text-xs px-2 py-0.5 rounded-full ${b.status === 'done' ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800'}">
-                  ${b.status === 'done' ? '已簽退結案' : '進行中／待簽退'}
+                <span class="ml-2 text-xs px-2 py-0.5 rounded-full ${b.status === 'done' ? 'bg-emerald-100 text-emerald-800' : b.status === 'cancelled' ? 'bg-slate-200 text-slate-500' : 'bg-blue-100 text-blue-800'}">
+                  ${b.status === 'done' ? '已簽退結案' : b.status === 'cancelled' ? '已取消' : '進行中／待簽退'}
                 </span>
                 <div class="text-xs text-slate-600 mt-1">
                   申請人：${esc(b.applicant)}（${esc(b.googleEmail)}／${esc(b.lab)}）｜ 線材：${esc(b.filament)} ｜ 時段：${first.dateStr} ${String(first.hour).padStart(2,'0')}:00 ～ ${last.dateStr} ${String(last.hour+1).padStart(2,'0')}:00（${b.slots.length}h，場地費 NT$${b.venueFee}）
@@ -962,7 +962,7 @@
               </div>
             </div>
 
-            ${b.status !== 'done' ? `
+            ${b.status !== 'done' && b.status !== 'cancelled' ? `
               <div class="bg-slate-50 rounded-lg p-3 space-y-3 border border-slate-200">
                 <div class="text-xs font-bold text-slate-800">步驟 2：簽退秤重與清台（強制開啟相機拍照）</div>
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-start">
@@ -1068,7 +1068,7 @@
             <div class="text-xs text-slate-600 space-y-1">
               ${latest
                 ? `<div>最近工單：<strong>${latest.id}</strong>（${esc(latest.applicant)}）</div>
-                   <div>狀態：${latest.status === 'done' ? `已結案（${latest.actualWeight}g / ${latest.hardwareFaultFree ? 'NT$0 減免' : `總計 NT$${latest.finalCost}`}）` : `進行中（場地費 NT$${latest.venueFee}）`}</div>`
+                   <div>狀態：${latest.status === 'done' ? `已結案（${latest.actualWeight}g / ${latest.hardwareFaultFree ? 'NT$0 減免' : `總計 NT$${latest.finalCost}`}）` : latest.status === 'cancelled' ? '已取消' : `進行中（場地費 NT$${latest.venueFee}）`}</div>`
                 : '<div class="text-slate-400">目前無預約或簽退紀錄</div>'
               }
             </div>
@@ -1098,7 +1098,7 @@
       box.innerHTML = bookings.map(b => `
         <div class="border border-slate-200 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
           <div>
-            <strong>${b.id}</strong> ｜ ${b.machine} ｜ ${esc(b.applicant)}（${esc(b.googleEmail)}）｜ 狀態：${b.status === 'done' ? '已結案' : '進行中'}
+            <strong>${b.id}</strong> ｜ ${b.machine} ｜ ${esc(b.applicant)}（${esc(b.googleEmail)}）｜ 狀態：${b.status === 'done' ? '已結案' : b.status === 'cancelled' ? '已取消' : '進行中'}
             ${b.holidayFileName ? `<span class="ml-2 text-amber-700 font-semibold">[假日附件：${esc(b.holidayFileName)}]</span>` : ''}
             ${b.status === 'done' ? `<div class="mt-1">實測 ${b.actualWeight}g ｜ 場地費 NT$${b.venueFee} ＋ 線材費 NT$${b.filamentCost} ｜ 應收：${b.hardwareFaultFree ? 'NT$0（故障減免）' : `NT$${b.finalCost}`}</div>` : `<div class="mt-1">預約場地費：NT$${b.venueFee}</div>`}
           </div>
@@ -1414,6 +1414,7 @@
       "⚠️ 尚未填入 Firebase config，請依《Firebase設定教學》完成設定後重新整理。":"⚠️ Firebase config is missing. Complete the Firebase setup guide, then refresh.",
       "已簽退結案":"Checked out / closed",
       "進行中／待簽退":"In progress / awaiting checkout",
+      "已取消":"Cancelled",
       "進行中":"In progress",
       "已結案":"Closed",
       "申請人：":"Applicant: ",
