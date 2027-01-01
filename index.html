@@ -351,7 +351,7 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged }
       from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import { getFirestore, collection, doc, addDoc, updateDoc, setDoc, onSnapshot, runTransaction, serverTimestamp, query, where }
+    import { getFirestore, collection, doc, addDoc, updateDoc, setDoc, deleteDoc, onSnapshot, runTransaction, serverTimestamp, query, where }
       from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const configured = !FIREBASE_CONFIG.apiKey.includes("請填入");
@@ -387,12 +387,13 @@
           return refDoc.id;
         },
         cancelBooking: async (booking) => {
-          await runTransaction(db, async tx => {
-            for (const sl of booking.slots) {
-              tx.delete(doc(db, "slotLocks", `${booking.machine}_${sl.dateStr}_${sl.hour}`));
-            }
-            tx.update(doc(db, "bookings", booking.id), { status: "cancelled" });
-          });
+          // 先更新預約狀態（主要操作），再逐一刪時段鎖；
+          // 鎖不存在或無權限時不擋取消（舊資料可能沒有鎖文件，交易會整筆被規則拒絕）
+          await updateDoc(doc(db, "bookings", booking.id), { status: "cancelled" });
+          for (const sl of booking.slots) {
+            try { await deleteDoc(doc(db, "slotLocks", `${booking.machine}_${sl.dateStr}_${sl.hour}`)); }
+            catch (e) { console.warn('slotLock delete skipped', e.code || e.message); }
+          }
         },
         updateBooking: (id, data) => updateDoc(doc(db, "bookings", id), data),
         // 不使用 Storage（需綁卡）：檔案壓縮/轉 base64 後直接存 Firestore
@@ -632,9 +633,10 @@
 
     function isSlotBooked(machine, dateStr, hour) {
       return bookings.some(b =>
-        b.machine === machine &&
-        b.status !== 'cancelled' &&
-        b.slots.some(s => s.dateStr === dateStr && s.hour === hour)
+        String(b.machine).trim() === String(machine).trim() &&
+        b.status !== 'cancelled' && b.status !== 'done' &&
+        Array.isArray(b.slots) &&
+        b.slots.some(s => String(s.dateStr) === String(dateStr) && Number(s.hour) === Number(hour))
       );
     }
 
@@ -910,7 +912,7 @@
       if (!b) return;
       const first = b.slots[0];
       const start = new Date(`${first.dateStr}T${String(first.hour).padStart(2,'0')}:00:00`);
-      if (start - new Date() < 24 * 3600000) { alert('預約開始前 24 小時內不可取消。'); return; }
+      if (!isAdminUser() && start - new Date() < 24 * 3600000) { alert('預約開始前 24 小時內不可取消。'); return; }
       if (!confirm('確定取消此預約？')) return;
       try { await window.FB.cancelBooking(b); }
       catch (e) { alert('取消失敗：' + e.message); }
@@ -921,6 +923,9 @@
         alert('僅限管理員帳號（alisteryen0707@gmail.com）可監看管理員介面。');
         tab = 'booking';
       }
+      if (tab === 'booking') renderSchedule();
+      if (tab === 'my') renderMyBookings();
+      if (tab === 'admin') renderAdminOverview();
       ['booking', 'my', 'admin'].forEach(t => {
         document.getElementById(`panel-${t}`).classList.toggle('hidden', t !== tab);
         const btn = document.getElementById(`tab-${t}`);
