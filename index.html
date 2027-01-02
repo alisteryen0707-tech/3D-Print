@@ -374,8 +374,25 @@
         signIn: () => signInWithPopup(auth, new GoogleAuthProvider()),
         signOut: () => signOut(auth),
         onAuth: cb => onAuthStateChanged(auth, cb),
-        watchBookings: cb => onSnapshot(collection(db, "bookings"), snap =>
-          cb(snap.docs.map(d => ({ id: d.id, ...d.data() })))),
+        // 隱私：管理員讀全部；一般使用者只訂閱自己的預約（rules 同步限制，見 firestore.rules）
+        watchBookings: (user, cb) => {
+          const q = user.isAdmin
+            ? collection(db, "bookings")
+            : query(collection(db, "bookings"), where("uid", "==", user.uid));
+          return onSnapshot(q, snap =>
+            cb(snap.docs.map(d => ({ id: d.id, ...d.data() }))),
+            err => console.warn('watchBookings error', err.code || err.message));
+        },
+        // 課表佔用狀態只讀 slotLocks（機台/日期/時段），不需讀他人的預約明細
+        watchSlotLocks: cb => onSnapshot(collection(db, "slotLocks"), snap =>
+          cb(snap.docs.map(d => {
+            const data = d.data();
+            if (data.machine && data.dateStr && data.hour !== undefined)
+              return { machine: data.machine, dateStr: data.dateStr, hour: Number(data.hour) };
+            const parts = d.id.split('_'); // 舊版鎖文件只有 ID：機台_日期_小時
+            return { machine: parts.slice(0, -2).join('_'), dateStr: parts[parts.length-2], hour: Number(parts[parts.length-1]) };
+          })),
+          err => console.warn('watchSlotLocks error', err.code || err.message)),
         watchMachines: cb => onSnapshot(doc(db, "config", "machines"), snap =>
           cb(snap.exists() ? snap.data() : {})),
         setMachineStatus: (machine, status) =>
@@ -391,7 +408,8 @@
             }
             for (const sl of booking.slots) {
               tx.set(doc(db, "slotLocks", `${booking.machine}_${sl.dateStr}_${sl.hour}`),
-                     { bookingId: refDoc.id, uid: booking.uid });
+                     { bookingId: refDoc.id, uid: booking.uid,
+                       machine: booking.machine, dateStr: sl.dateStr, hour: sl.hour });
             }
             tx.set(refDoc, { ...booking, createdAt: serverTimestamp() });
           });
@@ -407,6 +425,13 @@
           }
         },
         updateBooking: (id, data) => updateDoc(doc(db, "bookings", id), data),
+        // 簽退結案後釋放時段鎖，讓提前結束的剩餘時段回到可預約（與舊版顯示一致）
+        releaseLocks: async (booking) => {
+          for (const sl of booking.slots || []) {
+            try { await deleteDoc(doc(db, "slotLocks", `${booking.machine}_${sl.dateStr}_${sl.hour}`)); }
+            catch (e) { console.warn('slotLock release skipped', e.code || e.message); }
+          }
+        },
         // 管理員清空測試紀錄：刪所有預約與時段鎖（需 firestore.rules 允許管理員 delete）
         clearAllRecords: async () => {
           let n = 0;
@@ -468,6 +493,7 @@
     let currentMachine = MACHINES[0];
     let selectedSlots = [];
     let bookings = [];
+    let occupiedSlots = []; // 來自 slotLocks：只含機台/日期/時段，無個人資料
     let lastRenderedDateKey = '';
 
     const machineStatusMap = {};
@@ -652,6 +678,9 @@
     });
 
     function isSlotBooked(machine, dateStr, hour) {
+      if (occupiedSlots.some(sl =>
+        String(sl.machine).trim() === String(machine).trim() &&
+        String(sl.dateStr) === String(dateStr) && Number(sl.hour) === Number(hour))) return true;
       return bookings.some(b =>
         String(b.machine).trim() === String(machine).trim() &&
         b.status !== 'cancelled' && b.status !== 'done' &&
@@ -1040,6 +1069,7 @@
           finalCost: b.venueFee + Math.ceil(w) * 2,
           scalePhoto: scaleUrl, bedPhoto: bedUrl, status: 'done'
         });
+        await window.FB.releaseLocks(b);
       } catch (e) { alert('簽退失敗：' + e.message); }
     }
 
@@ -1593,14 +1623,25 @@
           '⚠️ 尚未填入 Firebase config，請依《Firebase設定教學》完成設定後重新整理。';
         return;
       }
-      window.FB.onAuth(handleAuthUser);
-      window.FB.watchBookings(list => {
-        bookings = list.sort((a,b) => (b.createdAt?.seconds||0) - (a.createdAt?.seconds||0));
-        renderSchedule(); renderMyBookings(); renderAdminOverview(); validateBookingForm();
-      });
-      window.FB.watchMachines(map => {
-        MACHINES.forEach(m => { if (map[m]) machineStatusMap[m] = map[m]; });
-        renderMachineButtons(); renderSchedule(); renderAdminOverview(); validateBookingForm();
+      let unsubs = [];
+      window.FB.onAuth(user => {
+        unsubs.forEach(u => { try { u(); } catch(e){} });
+        unsubs = [];
+        bookings = []; occupiedSlots = [];
+        handleAuthUser(user);
+        if (!user || !currentUser) { renderSchedule(); renderMyBookings(); renderAdminOverview(); return; }
+        unsubs.push(window.FB.watchBookings(currentUser, list => {
+          bookings = list.sort((a,b) => (b.createdAt?.seconds||0) - (a.createdAt?.seconds||0));
+          renderSchedule(); renderMyBookings(); renderAdminOverview(); validateBookingForm();
+        }));
+        unsubs.push(window.FB.watchSlotLocks(list => {
+          occupiedSlots = list;
+          renderSchedule(); validateBookingForm();
+        }));
+        unsubs.push(window.FB.watchMachines(map => {
+          MACHINES.forEach(m => { if (map[m]) machineStatusMap[m] = map[m]; });
+          renderMachineButtons(); renderSchedule(); renderAdminOverview(); validateBookingForm();
+        }));
       });
     }
     if (window.FB) initFirebaseListeners();
